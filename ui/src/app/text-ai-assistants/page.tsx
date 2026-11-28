@@ -8,13 +8,12 @@ import { CreateWorkflowModal } from '@/components/features/CreateWorkflowModal';
 import { ConfigEditorModal } from '@/components/features/ConfigEditorModal';
 import { CharacterCounter } from '@/components/features/CharacterCounter';
 import { AssistantCard } from '@/components/features/AssistantCard';
-import { ConfigSummaryTags } from '@/components/features/ConfigSummaryTags';
 import { Button } from '@/components/ui/button';
 import { AiConfig, type Result } from '@/lib/types';
 import { orderConfigsForDisplay } from '@/lib/result-order';
-import { TOOLTIP_TEXTS, DEFAULT_OPTIONS, DEFAULT_WORKFLOW_NAMES, AVAILABLE_MODELS, getAiRoleLabel } from '@/lib/constants';
+import { TOOLTIP_TEXTS, DEFAULT_OPTIONS, DEFAULT_WORKFLOW_NAMES, AVAILABLE_MODELS } from '@/lib/constants';
 import { useAuth } from '@/context/AuthContext';
-import { Layers2, Plus, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { Plus, SlidersHorizontal, Sparkles } from 'lucide-react';
 
 type Editor = { mode: 'add' | 'edit'; config: AiConfig } | { mode: 'bulk' };
 
@@ -66,10 +65,6 @@ function TextAIAssistantsContent() {
 
   const remainingSlots = Math.max(0, tierLimits.maxBatchSize - configs.length);
   const enabledCount = configs.filter(config => config.enabled).length;
-  const sharedConfig = configs.length > 1 && configs.every(config =>
-    config.aiRoleId === configs[0].aiRoleId &&
-    Object.keys(DEFAULT_OPTIONS).every(key => config.options[key] === configs[0].options[key])
-  ) ? configs[0] : undefined;
 
   // Local UI state
   const [isInputHighlighted, setIsInputHighlighted] = useState(false);
@@ -215,65 +210,6 @@ function TextAIAssistantsContent() {
         )}
       </div>
 
-      {/* Workflow Tabs */}
-      <ul
-        className="mb-6 flex list-none items-center gap-2 overflow-x-auto border-b border-border pb-3"
-        role="tablist"
-        aria-label="AI Workflows"
-      >
-        {workflows.map((workflow) => (
-          <li key={workflow.name} role="presentation">
-            <div
-              id={`tab-${workflow.name.toLowerCase().replace(/\s+/g, '-')}`}
-              data-testid={`workflow-tab-${workflow.name.toLowerCase().replace(/\s+/g, '-')}`}
-              className={`relative flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
-                selectedWorkflow === workflow.name
-                  ? 'border-violet-border bg-violet-surface font-medium text-foreground'
-                  : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground'
-              }`}
-              onClick={() => handleLoadWorkflow(workflow.name)}
-              role="tab"
-              aria-selected={selectedWorkflow === workflow.name}
-              aria-controls={`panel-${workflow.name.toLowerCase().replace(/\s+/g, '-')}`}
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  handleLoadWorkflow(workflow.name);
-                }
-              }}
-            >
-              <span className="workflow-name">{workflow.name}</span>
-              {!DEFAULT_WORKFLOW_NAMES.includes(workflow.name) && (
-                <button
-                  data-testid={`delete-workflow-${workflow.name.toLowerCase().replace(/\s+/g, '-')}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setWorkflowToDelete(workflow.name);
-                    setIsDeleteModalOpen(true);
-                  }}
-                  className="inline-flex size-5 items-center justify-center rounded text-base leading-none text-muted-foreground hover:bg-destructive hover:text-white"
-                  aria-label={`Delete workflow ${workflow.name}`}
-                  title="Delete workflow"
-                >
-                  &times;
-                </button>
-              )}
-            </div>
-          </li>
-        ))}
-        <li role="presentation">
-          <button
-            data-testid="create-workflow-button"
-            className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-dashed border-border-strong px-3 py-2 text-sm text-muted-foreground hover:border-primary hover:text-foreground"
-            onClick={() => setIsCreateWorkflowModalOpen(true)}
-            title="Create a new workflow"
-          >
-            <Plus className="size-4" aria-hidden="true" /> New workflow
-          </button>
-        </li>
-      </ul>
-
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(320px,360px)_minmax(0,1fr)] xl:grid-cols-[minmax(340px,380px)_minmax(0,1fr)]">
         {/* Left Column - Input & Configuration */}
         <aside
@@ -377,6 +313,65 @@ function TextAIAssistantsContent() {
 
         {/* Right Column - Workflows & Results */}
         <section className="min-w-0 w-full">
+          {/* Workflow Tabs */}
+          <ul
+            className="mb-6 flex list-none items-center gap-2 overflow-x-auto border-b border-border pb-3"
+            role="tablist"
+            aria-label="AI Workflows"
+          >
+            {workflows.map((workflow) => (
+              <li key={workflow.name} role="presentation">
+                <div
+                  id={`tab-${workflow.name.toLowerCase().replace(/\s+/g, '-')}`}
+                  data-testid={`workflow-tab-${workflow.name.toLowerCase().replace(/\s+/g, '-')}`}
+                  className={`relative flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
+                    selectedWorkflow === workflow.name
+                      ? 'border-violet-border bg-violet-surface font-medium text-foreground'
+                      : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground'
+                  }`}
+                  onClick={() => handleLoadWorkflow(workflow.name)}
+                  role="tab"
+                  aria-selected={selectedWorkflow === workflow.name}
+                  aria-controls={`panel-${workflow.name.toLowerCase().replace(/\s+/g, '-')}`}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleLoadWorkflow(workflow.name);
+                    }
+                  }}
+                >
+                  <span className="workflow-name">{workflow.name}</span>
+                  {!DEFAULT_WORKFLOW_NAMES.includes(workflow.name) && (
+                    <button
+                      data-testid={`delete-workflow-${workflow.name.toLowerCase().replace(/\s+/g, '-')}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setWorkflowToDelete(workflow.name);
+                        setIsDeleteModalOpen(true);
+                      }}
+                      className="inline-flex size-5 items-center justify-center rounded text-base leading-none text-muted-foreground hover:bg-destructive hover:text-white"
+                      aria-label={`Delete workflow ${workflow.name}`}
+                      title="Delete workflow"
+                    >
+                      &times;
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+            <li role="presentation">
+              <button
+                data-testid="create-workflow-button"
+                className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-dashed border-border-strong px-3 py-2 text-sm text-muted-foreground hover:border-primary hover:text-foreground"
+                onClick={() => setIsCreateWorkflowModalOpen(true)}
+                title="Create a new workflow"
+              >
+                <Plus className="size-4" aria-hidden="true" /> New workflow
+              </button>
+            </li>
+          </ul>
+
           {/* Tab Content - Assistant Cards */}
           <div
             className="tab-content"
@@ -417,16 +412,6 @@ function TextAIAssistantsContent() {
                 </Button>
               </div>
             </div>
-            {sharedConfig && (
-              <div className="mb-4 rounded-xl border border-border bg-card px-4 py-3">
-                <div className="mb-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                  <Layers2 className="size-4 text-muted-foreground" aria-hidden="true" />
-                  <span className="font-semibold">Shared settings</span>
-                  <span className="text-muted-foreground">{getAiRoleLabel(sharedConfig.aiRoleId)}</span>
-                </div>
-                <ConfigSummaryTags options={sharedConfig.options} />
-              </div>
-            )}
             {configs.length === 0 && (
               <p className="rounded-xl border border-dashed border-border-strong p-5 text-sm text-muted-foreground">
                 Add assistants to choose which models will generate your versions.
@@ -449,7 +434,6 @@ function TextAIAssistantsContent() {
                   onToggle={handleToggleAssistant}
                   onEdit={handleOpenEditModal}
                   onAddModels={handleOpenAddModal}
-                  hideSettings={Boolean(sharedConfig)}
                   canDuplicate={remainingSlots > 0}
                   onCopy={handleCopyConfig}
                   onRemove={handleRemoveConfig}

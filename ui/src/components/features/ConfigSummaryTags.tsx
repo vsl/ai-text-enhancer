@@ -6,7 +6,7 @@ import { LANGUAGE_LEVELS, LANGUAGES } from "@/lib/constants";
 
 interface ConfigSummaryTagsProps {
   options: Options;
-  onClick?: () => void;
+  onClick: () => void;
 }
 
 export function ConfigSummaryTags({ options, onClick }: ConfigSummaryTagsProps) {
@@ -44,8 +44,6 @@ export function ConfigSummaryTags({ options, onClick }: ConfigSummaryTagsProps) 
       )}
     </span>
   );
-
-  if (!onClick) return tags;
 
   return (
     <button

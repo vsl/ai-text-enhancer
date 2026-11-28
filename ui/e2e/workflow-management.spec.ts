@@ -54,7 +54,8 @@ test.describe('Workflow Management', () => {
     await expect(page.getByTestId(newWorkflowTabId)).toHaveAttribute('aria-selected', 'true');
     const panel = page.getByRole('tabpanel');
     await expect(panel.locator('[data-testid^="assistant-card-"]')).toHaveCount(3);
-    await expect(panel.getByText('Shared settings', { exact: true })).toBeVisible();
+    await expect(panel.getByText('Shared settings', { exact: true })).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: 'Edit assistant configuration' })).toHaveCount(3);
     await expect(page.getByRole('button', { name: 'Generate 3 versions' })).toBeVisible();
   });
 

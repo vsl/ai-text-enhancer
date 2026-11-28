@@ -19,7 +19,6 @@ interface AssistantCardProps {
   onCopy: (id: number) => void;
   canDuplicate?: boolean;
   onAddModels?: (config: AiConfig) => void;
-  hideSettings?: boolean;
   onRemove: (id: number) => void;
   onCopyResult: (text: string, configId: number) => void;
   onImproveVersion: (text: string) => void;
@@ -31,7 +30,7 @@ interface AssistantCardProps {
 }
 
 export function AssistantCard({
-  config, result, onToggle, onEdit, onCopy, onRemove, canDuplicate = true, onAddModels, hideSettings = false,
+  config, result, onToggle, onEdit, onCopy, onRemove, canDuplicate = true, onAddModels,
   onCopyResult, onImproveVersion, copiedId, jevSelection, featured = false, picked = false, onPick,
 }: AssistantCardProps) {
   const modelName = MODEL_NAMES[config.model] ?? config.model;
@@ -148,7 +147,7 @@ export function AssistantCard({
           )}
         </div>
       )}
-      {!hideSettings && <ConfigSummaryTags options={config.options} onClick={() => onEdit(config.id)} />}
+      <ConfigSummaryTags options={config.options} onClick={() => onEdit(config.id)} />
     </li>
   );
 }

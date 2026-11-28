@@ -24,6 +24,15 @@ test('App content stays inside the shared grid on desktop and mobile', async ({ 
   const desktop = await Promise.all([heading.boundingBox(), header.boundingBox()]);
   expect(desktop[0]!.x).toBeGreaterThanOrEqual(desktop[1]!.x);
 
+  const tabs = await page.getByRole('tablist').boundingBox();
+  const input = await page.locator('aside').boundingBox();
+  expect(tabs!.x).toBeGreaterThanOrEqual(input!.x + input!.width);
+  for (const name of ['Edit all', 'Add assistants']) {
+    const button = page.getByRole('button', { name, exact: true });
+    await button.hover();
+    await expect(button).toHaveCSS('cursor', 'pointer');
+  }
+
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByTestId('input-text')).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
