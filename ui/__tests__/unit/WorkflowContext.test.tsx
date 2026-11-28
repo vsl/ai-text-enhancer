@@ -19,7 +19,7 @@ jest.mock('../../src/context/AuthContext', () => ({
 import React from 'react';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { WorkflowProvider, useWorkflow } from '@/context/WorkflowContext';
-import { DEFAULT_WORKFLOWS, DEFAULT_OPTIONS, AVAILABLE_MODELS, ERROR_MESSAGES } from '@/lib/constants';
+import { DEFAULT_WORKFLOWS, DEFAULT_OPTIONS, AVAILABLE_MODELS } from '@/lib/constants';
 import { AiConfig } from '@/lib/types';
 
 // Destructure mock functions for easier access
@@ -498,7 +498,7 @@ describe('WorkflowContext', () => {
   });
 
   describe('Generation', () => {
-    it('shows the quota message instead of the API response body', async () => {
+    it('keeps the quota code for display without storing the API response message', async () => {
       (global.fetch as jest.Mock).mockResolvedValue({
         ok: false,
         status: 429,
@@ -512,7 +512,8 @@ describe('WorkflowContext', () => {
 
       expect(result.current.results.get(1)).toMatchObject({
         error: true,
-        text: ERROR_MESSAGES.QUOTA_EXCEEDED,
+        errorCode: 'QUOTA_EXCEEDED',
+        text: '',
       });
       consoleError.mockRestore();
     });
@@ -531,7 +532,8 @@ describe('WorkflowContext', () => {
 
       expect(result.current.results.get(1)).toMatchObject({
         error: true,
-        text: 'An unexpected error occurred. Please try again.',
+        errorCode: 'UNKNOWN_ERROR',
+        text: '',
       });
       consoleError.mockRestore();
     });

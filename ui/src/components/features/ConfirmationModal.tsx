@@ -10,6 +10,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/context/LocaleContext";
+import { formatMessage } from "@/lib/i18n";
 
 /**
  * Props for the ConfirmationModal component
@@ -41,6 +43,9 @@ export function ConfirmationModal({
   onConfirm,
   workflowName,
 }: ConfirmationModalProps) {
+  const { messages: { workflowModal, shared } } = useLocale();
+  const [descriptionBefore, descriptionAfter] = workflowModal.deleteDescription.split("{name}");
+
   // Handle Escape key (redundant with Radix UI but added for clarity)
   useEffect(() => {
     const handleEsc = (event: KeyboardEvent) => {
@@ -64,12 +69,12 @@ export function ConfirmationModal({
       >
         <DialogHeader>
           <DialogTitle id="confirm-modal-title" className="text-xl font-semibold">
-            Confirm Deletion
+            {workflowModal.deleteHeading}
           </DialogTitle>
           <DialogDescription id="confirm-modal-description" className="text-base pt-4">
-            Are you sure you want to delete the workflow{" "}
-            <strong className="text-foreground font-semibold">&quot;{workflowName}&quot;</strong>? This action cannot
-            be undone.
+            {descriptionBefore}
+            <strong className="text-foreground font-semibold">{formatMessage(workflowModal.quotedName, { name: workflowName })}</strong>
+            {descriptionAfter}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="mt-6 gap-3 sm:gap-3">
@@ -78,19 +83,19 @@ export function ConfirmationModal({
             onClick={onClose}
             variant="secondary"
             className="bg-muted hover:bg-muted-foreground/20 text-foreground cursor-pointer"
-            title="Cancel deletion"
+            title={workflowModal.cancelDeletion}
             type="button"
           >
-            Cancel
+            {shared.cancel}
           </Button>
           <Button
             data-testid="confirm-delete-button"
             onClick={onConfirm}
             className="bg-destructive hover:bg-destructive/90 text-destructive-foreground cursor-pointer"
-            title="Confirm deletion"
+            title={workflowModal.confirmDeletion}
             type="button"
           >
-            Delete
+            {workflowModal.delete}
           </Button>
         </DialogFooter>
       </DialogContent>

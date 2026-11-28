@@ -1,12 +1,13 @@
 "use client";
 
-import * as React from "react";
+import { useLocale } from "@/context/LocaleContext";
 
 interface LoadingSpinnerProps {
   className?: string;
 }
 
 export function LoadingSpinner({ className = "" }: LoadingSpinnerProps) {
+  const { messages: { shared } } = useLocale();
   return (
     <div
       className={`
@@ -17,7 +18,7 @@ export function LoadingSpinner({ className = "" }: LoadingSpinnerProps) {
         ${className}
       `}
       role="status"
-      aria-label="Loading"
+      aria-label={shared.loading}
     />
   );
 }

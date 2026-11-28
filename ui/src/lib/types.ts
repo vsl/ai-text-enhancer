@@ -45,6 +45,7 @@ export interface Result {
   configId: number;
   text: string;
   error?: boolean;
+  errorCode?: string;
   isLoading: boolean;
 }
 

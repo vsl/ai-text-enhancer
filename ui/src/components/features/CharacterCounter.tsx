@@ -1,3 +1,7 @@
+"use client";
+
+import { useLocale } from "@/context/LocaleContext";
+
 /**
  * Props for the CharacterCounter component
  */
@@ -6,21 +10,21 @@ interface CharacterCounterProps {
   currentLength: number;
   /** Maximum allowed characters */
   maxLength: number;
-  /** Label for the counter (e.g., "Text" or "Context") */
-  label: string;
+  id: string;
 }
 
 export function CharacterCounter({
   currentLength,
   maxLength,
-  label,
+  id,
 }: CharacterCounterProps) {
+  const { number } = useLocale();
   const overLimit = currentLength > maxLength;
 
   return (
-    <div className={`mt-1 text-right text-xs tabular-nums ${overLimit ? 'text-destructive' : 'text-tertiary'}`}>
+    <div id={id} className={`mt-1 text-right text-xs tabular-nums ${overLimit ? 'text-destructive' : 'text-tertiary'}`}>
       <span>
-        {currentLength} / {maxLength}
+        {number(currentLength)} / {number(maxLength)}
       </span>
     </div>
   );

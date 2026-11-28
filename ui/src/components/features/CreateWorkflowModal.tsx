@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/context/LocaleContext";
 
 /**
  * Props for the CreateWorkflowModal component
@@ -43,15 +44,16 @@ export function CreateWorkflowModal({
   onCreate,
   existingWorkflowNames,
 }: CreateWorkflowModalProps) {
+  const { messages: { workflowModal, shared } } = useLocale();
   const [name, setName] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<"empty" | "duplicate">();
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Reset form when modal opens
   useEffect(() => {
     if (isOpen) {
       setName("");
-      setError("");
+      setError(undefined);
       // Auto-focus the input with a slight delay to ensure modal is rendered
       setTimeout(() => {
         inputRef.current?.focus();
@@ -65,15 +67,15 @@ export function CreateWorkflowModal({
     setName(newName);
 
     if (!newName.trim()) {
-      setError("Workflow name cannot be empty.");
+      setError("empty");
     } else if (
       existingWorkflowNames.some(
         (existing) => existing.toLowerCase() === newName.trim().toLowerCase()
       )
     ) {
-      setError("A workflow with this name already exists.");
+      setError("duplicate");
     } else {
-      setError("");
+      setError(undefined);
     }
   };
 
@@ -116,10 +118,10 @@ export function CreateWorkflowModal({
       >
         <DialogHeader>
           <DialogTitle id="create-modal-title" className="text-xl font-semibold">
-            Create New Workflow
+            {workflowModal.createHeading}
           </DialogTitle>
           <DialogDescription id="create-modal-description" className="text-sm leading-6 text-muted-foreground">
-            Start with three models using the same writing settings. You can edit them together or individually.
+            {workflowModal.createDescription}
           </DialogDescription>
         </DialogHeader>
         
@@ -129,7 +131,7 @@ export function CreateWorkflowModal({
               htmlFor="newWorkflowName"
               className="text-sm font-medium flex items-center gap-2"
             >
-              Workflow Name
+              {workflowModal.name}
             </label>
             <input
               ref={inputRef}
@@ -139,14 +141,14 @@ export function CreateWorkflowModal({
               value={name}
               onChange={handleNameChange}
               onKeyDown={handleKeyDown}
-              placeholder="Enter workflow name"
+              placeholder={workflowModal.namePlaceholder}
               aria-describedby="workflow-name-error"
               autoFocus
               className="w-full px-3 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:border-primary transition-colors"
             />
             {error && (
               <p id="workflow-name-error" className="text-destructive text-sm min-h-[1.2rem] mt-1">
-                {error}
+                {workflowModal[error]}
               </p>
             )}
             {!error && (
@@ -161,20 +163,20 @@ export function CreateWorkflowModal({
             onClick={onClose}
             variant="secondary"
             className="bg-muted hover:bg-muted-foreground/20 text-foreground cursor-pointer"
-            title="Cancel creation"
+            title={workflowModal.cancelCreation}
             type="button"
           >
-            Cancel
+            {shared.cancel}
           </Button>
           <Button
             data-testid="create-workflow-submit"
             onClick={handleCreateClick}
             disabled={!!error || !name.trim()}
             className="bg-primary hover:bg-primary-hover disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed cursor-pointer"
-            title={error || !name.trim() ? "Please enter a valid workflow name" : "Create the new workflow"}
+            title={error || !name.trim() ? workflowModal.invalid : workflowModal.createTitle}
             type="button"
           >
-            Create
+            {workflowModal.create}
           </Button>
         </DialogFooter>
       </DialogContent>

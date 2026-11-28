@@ -11,8 +11,10 @@ import { AssistantCard } from '@/components/features/AssistantCard';
 import { Button } from '@/components/ui/button';
 import { AiConfig, type Result } from '@/lib/types';
 import { orderConfigsForDisplay } from '@/lib/result-order';
-import { TOOLTIP_TEXTS, DEFAULT_OPTIONS, DEFAULT_WORKFLOW_NAMES, AVAILABLE_MODELS } from '@/lib/constants';
+import { DEFAULT_OPTIONS, DEFAULT_WORKFLOW_NAMES, AVAILABLE_MODELS } from '@/lib/constants';
 import { useAuth } from '@/context/AuthContext';
+import { useLocale } from '@/context/LocaleContext';
+import { formatMessage, workflowLabel } from '@/lib/i18n';
 import { Plus, SlidersHorizontal, Sparkles } from 'lucide-react';
 
 type Editor = { mode: 'add' | 'edit'; config: AiConfig } | { mode: 'bulk' };
@@ -48,6 +50,9 @@ function TextAIAssistantsContent() {
   } = useWorkflow();
 
   const { tierLimits, profile } = useAuth();
+  const { messages, number, count } = useLocale();
+  const { workspace, tooltips } = messages;
+  const [shortcutBefore, shortcutAfter] = workspace.shortcut.split('{keys}');
 
   const displayedConfigs = orderConfigsForDisplay(configs, results, selection);
   const hasResults = results.size > 0;
@@ -58,13 +63,14 @@ function TextAIAssistantsContent() {
     && selection.scores?.[selection.selectedResultId] !== undefined
     ? selection.selectedResultId : undefined;
   const workflowSubtitle = selectedWorkflow === 'Quick Fix'
-    ? 'Clean up and improve everyday text'
+    ? workspace.quickFixSubtitle
     : selectedWorkflow === 'Formal Email'
-      ? 'Create polished email responses'
-      : 'Compare versions of your text across AI models';
+      ? workspace.formalEmailSubtitle
+      : workspace.customSubtitle;
 
   const remainingSlots = Math.max(0, tierLimits.maxBatchSize - configs.length);
   const enabledCount = configs.filter(config => config.enabled).length;
+  const maxAssistantsMessage = formatMessage(workspace.maxAssistants, { count: number(tierLimits.maxBatchSize) });
 
   // Local UI state
   const [isInputHighlighted, setIsInputHighlighted] = useState(false);
@@ -199,13 +205,13 @@ function TextAIAssistantsContent() {
       />
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight md:text-[30px]">{selectedWorkflow || 'AI Text Enhancer'}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight md:text-[30px]">{workflowLabel(messages, selectedWorkflow) || 'AI Text Enhancer'}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{workflowSubtitle}</p>
         </div>
         {profile && (
-          <div className="text-left md:text-right" aria-label="Weekly demo allowance">
-            <p className="text-sm font-medium tabular-nums">{profile.tokens_available.toLocaleString()} tokens left</p>
-            <p className="mt-1 text-xs text-tertiary">resets Monday 00:00 UTC</p>
+          <div className="text-left md:text-right" aria-label={workspace.weeklyAllowance}>
+            <p className="text-sm font-medium tabular-nums">{formatMessage(workspace.tokensLeft, { count: number(profile.tokens_available) })}</p>
+            <p className="mt-1 text-xs text-tertiary">{workspace.resets}</p>
           </div>
         )}
       </div>
@@ -217,14 +223,14 @@ function TextAIAssistantsContent() {
           aria-labelledby="input-heading"
         >
           <h2 id="input-heading" className="sr-only">
-            Input and Controls
+            {workspace.inputs}
           </h2>
 
           <div id="setup-panel" className="flex flex-col gap-5">
             {/* Your Text Input */}
             <div className="flex flex-col">
               <label htmlFor="inputText" className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground">
-                Your text <InfoTooltip text={TOOLTIP_TEXTS.yourText} />
+                {workspace.yourText} <InfoTooltip text={tooltips.yourText} />
               </label>
               <textarea
                 id="inputText"
@@ -236,34 +242,36 @@ function TextAIAssistantsContent() {
                 }`}
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder="Write or paste your text here..."
+                placeholder={workspace.textPlaceholder}
                 aria-required="true"
+                aria-describedby="input-character-count"
               />
               <CharacterCounter
                 currentLength={inputText.length}
                 maxLength={tierLimits.maxTextLength}
-                label="Your Text"
+                id="input-character-count"
               />
             </div>
 
             {/* Context Input */}
             <div className="flex flex-col">
               <label htmlFor="contextText" className="mb-1 flex items-center gap-2 text-sm font-medium text-foreground">
-                Context <InfoTooltip text={TOOLTIP_TEXTS.context} />
+                {workspace.context} <InfoTooltip text={tooltips.context} />
               </label>
-              <p className="mb-2 text-xs leading-5 text-tertiary">Optional supporting text, email thread, or background</p>
+              <p className="mb-2 text-xs leading-5 text-tertiary">{workspace.contextDescription}</p>
               <textarea
                 id="contextText"
                 data-testid="context-text"
                 className="min-h-[146px] w-full resize-y rounded-xl border border-border bg-input p-3 text-sm leading-6 text-foreground placeholder:text-tertiary focus:border-primary focus:outline-none"
                 value={contextText}
                 onChange={(e) => setContextText(e.target.value)}
-                placeholder="Provide any relevant context here..."
+                placeholder={workspace.contextPlaceholder}
+                aria-describedby="context-character-count"
               />
               <CharacterCounter
                 currentLength={contextText.length}
                 maxLength={tierLimits.maxContextLength}
-                label="Context"
+                id="context-character-count"
               />
             </div>
           </div>
@@ -274,17 +282,17 @@ function TextAIAssistantsContent() {
               data-testid="cancel-button"
               onClick={handleCancel}
               className="w-full rounded-lg bg-destructive p-3 text-sm font-semibold text-white transition-colors hover:bg-destructive/90"
-              title="Stop generation"
+              title={workspace.stop}
             >
-              Cancel Generation
+              {workspace.cancelGeneration}
             </button>
           ) : (
             <>
               {(inputText.length > tierLimits.maxTextLength || contextText.length > tierLimits.maxContextLength) && (
                 <p className="text-destructive text-sm text-center mb-2">
                   {inputText.length > tierLimits.maxTextLength
-                    ? `Text exceeds maximum length (${tierLimits.maxTextLength} characters)`
-                    : `Context exceeds maximum length (${tierLimits.maxContextLength} characters)`}
+                    ? formatMessage(workspace.textLimit, { count: number(tierLimits.maxTextLength) })
+                    : formatMessage(workspace.contextLimit, { count: number(tierLimits.maxContextLength) })}
                 </p>
               )}
               <button
@@ -297,15 +305,15 @@ function TextAIAssistantsContent() {
                   contextText.length > tierLimits.maxContextLength
                 }
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary p-3 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
-                title="Process text with the current assistants"
+                title={workspace.processText}
               >
                 <Sparkles className="size-4" aria-hidden="true" />
-                {enabledCount > 1 ? `Generate ${enabledCount} versions` : 'Enhance text'}
+                {enabledCount > 1 ? count(workspace.generateVersions, enabledCount) : workspace.enhance}
               </button>
               {configs.length > 0 && enabledCount === 0 ? (
-                <p className="text-center text-xs text-muted-foreground">Enable an assistant to generate a version.</p>
+                <p className="text-center text-xs text-muted-foreground">{workspace.enableAssistant}</p>
               ) : <p className="mt-2 text-center text-xs text-tertiary">
-                Press <kbd className="rounded border border-border bg-surface px-1 py-0.5">⌘</kbd> + <kbd className="rounded border border-border bg-surface px-1 py-0.5">Enter</kbd> to enhance
+                {shortcutBefore}<kbd className="rounded border border-border bg-surface px-1 py-0.5">⌘</kbd> + <kbd className="rounded border border-border bg-surface px-1 py-0.5">Enter</kbd>{shortcutAfter}
               </p>}
             </>
           )}
@@ -317,7 +325,7 @@ function TextAIAssistantsContent() {
           <ul
             className="mb-6 flex list-none items-center gap-2 overflow-x-auto border-b border-border pb-3"
             role="tablist"
-            aria-label="AI Workflows"
+            aria-label={workspace.workflows}
           >
             {workflows.map((workflow) => (
               <li key={workflow.name} role="presentation">
@@ -341,7 +349,7 @@ function TextAIAssistantsContent() {
                     }
                   }}
                 >
-                  <span className="workflow-name">{workflow.name}</span>
+                  <span className="workflow-name">{workflowLabel(messages, workflow.name)}</span>
                   {!DEFAULT_WORKFLOW_NAMES.includes(workflow.name) && (
                     <button
                       data-testid={`delete-workflow-${workflow.name.toLowerCase().replace(/\s+/g, '-')}`}
@@ -351,8 +359,8 @@ function TextAIAssistantsContent() {
                         setIsDeleteModalOpen(true);
                       }}
                       className="inline-flex size-5 items-center justify-center rounded text-base leading-none text-muted-foreground hover:bg-destructive hover:text-white"
-                      aria-label={`Delete workflow ${workflow.name}`}
-                      title="Delete workflow"
+                      aria-label={formatMessage(workspace.deleteNamedWorkflow, { name: workflow.name })}
+                      title={workspace.deleteWorkflow}
                     >
                       &times;
                     </button>
@@ -365,9 +373,9 @@ function TextAIAssistantsContent() {
                 data-testid="create-workflow-button"
                 className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-dashed border-border-strong px-3 py-2 text-sm text-muted-foreground hover:border-primary hover:text-foreground"
                 onClick={() => setIsCreateWorkflowModalOpen(true)}
-                title="Create a new workflow"
+                title={workspace.createWorkflow}
               >
-                <Plus className="size-4" aria-hidden="true" /> New workflow
+                <Plus className="size-4" aria-hidden="true" /> {workspace.newWorkflow}
               </button>
             </li>
           </ul>
@@ -381,10 +389,10 @@ function TextAIAssistantsContent() {
           >
             <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
               <div>
-                <h2 className="text-lg font-semibold tracking-tight">Assistants</h2>
+                <h2 className="text-lg font-semibold tracking-tight">{workspace.assistants}</h2>
                 <p className="mt-0.5 text-xs text-muted-foreground" role="status">
-                  {enabledCount} of {configs.length} enabled
-                  {remainingSlots === 0 && ` · Maximum of ${tierLimits.maxBatchSize} assistants reached`}
+                  {formatMessage(workspace.enabled, { enabled: number(enabledCount), total: number(configs.length) })}
+                  {remainingSlots === 0 && ` · ${maxAssistantsMessage}`}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -398,7 +406,7 @@ function TextAIAssistantsContent() {
                     setEditor({ mode: 'bulk' });
                   }}
                 >
-                  <SlidersHorizontal aria-hidden="true" /> Edit all
+                  <SlidersHorizontal aria-hidden="true" /> {workspace.editAll}
                 </Button>
                 <Button
                   data-testid="add-assistant-button"
@@ -406,26 +414,26 @@ function TextAIAssistantsContent() {
                   className="border-violet-border bg-violet-surface hover:bg-violet-surface/70"
                   disabled={remainingSlots === 0}
                   onClick={() => handleOpenAddModal()}
-                  title={remainingSlots === 0 ? `Maximum of ${tierLimits.maxBatchSize} assistants reached` : 'Choose models for a shared configuration'}
+                  title={remainingSlots === 0 ? maxAssistantsMessage : workspace.chooseModels}
                 >
-                  <Plus aria-hidden="true" /> Add assistants
+                  <Plus aria-hidden="true" /> {workspace.addAssistants}
                 </Button>
               </div>
             </div>
             {configs.length === 0 && (
               <p className="rounded-xl border border-dashed border-border-strong p-5 text-sm text-muted-foreground">
-                Add assistants to choose which models will generate your versions.
+                {workspace.emptyAssistants}
               </p>
             )}
             {hasResults && (
               <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h2 className="text-base font-semibold">Compare versions</h2>
+                <h2 className="text-base font-semibold">{workspace.compare}</h2>
                 {selection?.status === 'unavailable' && (
-                  <span className="text-xs text-muted-foreground">Jev’s recommendation is unavailable for this run.</span>
+                  <span className="text-xs text-muted-foreground">{workspace.jevUnavailable}</span>
                 )}
               </div>
             )}
-            <ul className={`grid list-none gap-4 ${hasResults ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'}`} aria-label="Current AI Assistants">
+            <ul className={`grid list-none gap-4 ${hasResults ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'}`} aria-label={workspace.currentAssistants}>
               {displayedConfigs.map((config) => (
                 <AssistantCard
                   key={config.id}

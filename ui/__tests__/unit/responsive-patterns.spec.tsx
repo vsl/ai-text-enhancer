@@ -62,7 +62,7 @@ describe('Responsive Breakpoint Patterns', () => {
     });
 
     it('breakpoints are in ascending order', () => {
-      const orderedBreakpoints = ['sm', 'md', 'lg', 'xl', '2xl'];
+      const orderedBreakpoints = ['sm', 'md', 'lg', 'xl', '2xl'] as const;
       const breakpointValues = {
         sm: 640,
         md: 768,

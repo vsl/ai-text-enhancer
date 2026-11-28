@@ -95,7 +95,7 @@ export const TOOLTIP_TEXTS = {
   useThisText: "Copies this text to the 'Your Text' field to prepare for another enhancement."
 };
 
-export const ERROR_MESSAGES: Record<string, string> = {
+export const ERROR_MESSAGES = {
   BATCH_SIZE_EXCEEDED: "Too many assistants selected. Please reduce the number of enabled assistants.",
   EMPTY_BATCH: "No assistants are enabled. Please enable at least one assistant.",
   AUTHENTICATION_FAILED: "Your session could not be restored. Please reload the page.",
@@ -251,7 +251,7 @@ export const TIER_LIMITS: Record<Tier, TierLimits> = {
 /**
  * Authentication error messages
  */
-export const AUTH_ERROR_MESSAGES: Record<string, string> = {
+export const AUTH_ERROR_MESSAGES = {
   INSUFFICIENT_QUOTA: "You've reached this week's token allowance. It resets Monday at 00:00 UTC.",
   MODEL_ACCESS_DENIED: "This model is unavailable in the public demo.",
   USER_TEXT_LIMIT_EXCEEDED: "Your text exceeds the maximum length. Please shorten it.",
