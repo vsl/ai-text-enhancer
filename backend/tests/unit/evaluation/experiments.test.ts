@@ -45,7 +45,10 @@ async function run(options: { text?: string; grade?: number; generationError?: b
   });
   const fetchImpl = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ data: options.catalog ?? [def.baseline.model, def.candidate.model].map(id => ({ id,
     supported_parameters: ['response_format', 'reasoning', 'reasoning_effort'],
-    reasoning: { mandatory: id === 'openai/gpt-5-nano', supported_efforts: id === 'anthropic/claude-haiku-5.5' ? ['low', 'medium', 'high', 'xhigh', 'max'] : ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] } })) }) });
+    reasoning: {
+      mandatory: false,
+      ...(id !== 'qwen/qwen3.8-flash' && { supported_efforts: ['none', 'low', 'medium', 'high', 'xhigh', 'max'] }),
+    } })) }) });
   await runExperiment(def, report, { keys: { openrouter: 'key' }, prepared, concurrency: options.concurrency, onRecord: options.onRecord,
     connectors: { openrouter: { name: 'openrouter', supportsStreaming: false, sendRequest } }, judge: { decide }, fetchImpl });
   return { report, sendRequest, decide, fetchImpl, calls };
@@ -54,17 +57,15 @@ describe('evaluation experiments', () => {
   it('production prompt parity covers every role and UI option configuration', async () => {
     const builder = new PromptBuilder();
     for (const f of DEVELOPMENT_CASES.filter(f => f.id.startsWith('coverage-'))) {
-      const input = { id: 'test', model: 'qwen-3-30b', aiRoleId: f.roleId, userText: f.userText, contextText: f.contextText, options: f.options };
-      // Use the public model ID from the catalog, not a provider ID.
-      input.model = MODELS.find(m => m.providerModelId === 'qwen/qwen3-30b-a3b-instruct-2507')!.id;
+      const input = { id: 'test', model: 'qwen-qwen3.8-flash', aiRoleId: f.roleId, userText: f.userText, contextText: f.contextText, options: f.options };
       expect(await PRODUCTION_PROMPT.build(input)).toEqual(await builder.buildPrompt(input));
     }
   });
   it('uses production tier, reasoning, service tier and timeout defaults', () => {
-    const model = MODELS.find(m => m.providerModelId === 'openai/gpt-5-nano')!;
+    const model = MODELS.find(m => m.providerModelId === 'openai/gpt-6-luna')!;
     const candidate = { ...definition.baseline, model: model.providerModelId, structuredOutputMode: 'json-object' as const };
     expect(resolvedSettings(candidate, { ...definition, tier: 'premium' })).toEqual(generationSettings(model, 'premium'));
-    expect(resolvedSettings(candidate, definition)).toMatchObject({ maxTokens: 3500, timeout: 30000, serviceTier: 'flex', reasoningEffort: 'minimal' });
+    expect(resolvedSettings(candidate, definition)).toMatchObject({ maxTokens: 3500, timeout: 30000, serviceTier: 'flex', reasoningEffort: 'none' });
   });
   it('rejects undeclared axes and validates fixtures before paid calls', () => {
     expect(() => validateExperiment(definition, [fixture])).not.toThrow();
@@ -95,32 +96,33 @@ describe('evaluation experiments', () => {
     const { report, sendRequest } = await run({ definition: lunaVsHaiku, concurrency: 5 });
     expect(sendRequest).toHaveBeenCalledTimes(2);
     expect(report.definition.candidates.map(c => c.model)).toEqual(['openai/gpt-6-luna', 'anthropic/claude-haiku-5.5']);
-    expect(report.definition.candidates[0].settings).toMatchObject({ reasoningEffort: 'none' });
+    expect(report.definition.candidates[0].settings).toMatchObject({ serviceTier: 'flex', reasoningEffort: 'none' });
     expect(report.definition.candidates[0].settings).not.toHaveProperty('reasoningEnabled');
     expect(report.definition.candidates[1].settings).toMatchObject({ reasoningEffort: 'low', reasoningEnabled: false });
     for (const record of report.records) expect(record.request).toMatchObject(report.definition.candidates.find(c => c.id === record.candidateId)!.settings);
     expect(evaluateGates(report).eligible).toBe(true);
   });
-  it('compares production Nano and Qwen without overriding their different defaults', async () => {
+  it('compares production Luna and Qwen without overriding their different defaults', async () => {
     const { report, sendRequest } = await run({ definition: { ...definition, repetitions: 1,
-      baseline: { ...definition.baseline, model: 'openai/gpt-5-nano' },
-      candidate: { ...definition.candidate, model: 'qwen/qwen3-30b-a3b-instruct-2507' } } });
+      baseline: { ...definition.baseline, model: 'openai/gpt-6-luna' },
+      candidate: { ...definition.candidate, model: 'qwen/qwen3.8-flash' } } });
     expect(sendRequest).toHaveBeenCalledTimes(2);
     for (const candidate of report.definition.candidates) {
       const production = MODELS.find(m => m.providerModelId === candidate.model)!;
       expect(candidate.settings).toEqual(generationSettings(production));
       expect(report.records.find(r => r.candidateId === candidate.id)!.request).toMatchObject(generationSettings(production));
     }
-    expect(report.records[0].request).toMatchObject({ reasoningEffort: 'minimal', serviceTier: 'flex' });
+    expect(report.records[0].request).toMatchObject({ reasoningEffort: 'none', serviceTier: 'flex' });
+    expect(report.records[1].request).toMatchObject({ reasoningEnabled: false });
     expect(report.records[1].request?.reasoningEffort).toBeUndefined();
   });
   it('compares the same model with different settings and reuses only unchanged configurations', async () => {
     const def: ExperimentDefinition = { ...definition, repetitions: 1,
-      baseline: { ...definition.baseline, model: 'openai/gpt-5-nano' },
-      candidate: { ...definition.candidate, model: 'openai/gpt-5-nano', settings: { reasoningEffort: 'low' } } };
+      baseline: { ...definition.baseline, model: 'openai/gpt-6-luna' },
+      candidate: { ...definition.candidate, model: 'openai/gpt-6-luna', settings: { reasoningEffort: 'low' } } };
     const previous = await run({ definition: def });
-    expect(previous.sendRequest.mock.calls.map(c => c[0].reasoningEffort)).toEqual(['minimal', 'low']);
-    expect(previous.report.definition.candidates.map(c => c.settings.reasoningEffort)).toEqual(['minimal', 'low']);
+    expect(previous.sendRequest.mock.calls.map(c => c[0].reasoningEffort)).toEqual(['none', 'low']);
+    expect(previous.report.definition.candidates.map(c => c.settings.reasoningEffort)).toEqual(['none', 'low']);
     const current = await run({ sources: [previous.report], definition: { ...def,
       candidate: { ...def.candidate, settings: { reasoningEffort: 'medium' } } } });
     expect(current.calls).toMatchObject({ reusedGenerations: 1, reusedJudgments: 1, generations: 1, judgments: 1 });

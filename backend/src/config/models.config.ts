@@ -19,21 +19,6 @@ export const MODELS: readonly ModelConfig[] = [
   // OpenRouter models
   // ========================================
   {
-    id: 'openai-gpt-5-nano',
-    provider: 'openrouter',
-    providerModelId: 'openai/gpt-5-nano',
-    structuredOutputMode: 'json-schema',
-    serviceTier: 'flex',
-    reasoningEffort: 'minimal',
-    allowedTiers: ['free', 'plus', 'premium'],
-    displayName: 'GPT-5 Nano',
-    contextWindow: 400000,
-    costPer1kTokens: {
-      input: 0.00005,
-      output: 0.0004,
-    },
-  },
-  {
     id: 'open-router-free',
     provider: 'openrouter',
     providerModelId: 'openrouter/free',
@@ -47,16 +32,17 @@ export const MODELS: readonly ModelConfig[] = [
     },
   },
   {
-    id: 'qwen-qwen3-30b-a3b-instruct-2507',
+    id: 'qwen-qwen3.8-flash',
     provider: 'openrouter',
-    providerModelId: 'qwen/qwen3-30b-a3b-instruct-2507',
+    providerModelId: 'qwen/qwen3.8-flash',
     structuredOutputMode: 'json-schema',
+    reasoningEnabled: false,
     allowedTiers: ['free', 'plus', 'premium'],
-    displayName: 'Qwen3 30B A3B Instruct 2507',
-    contextWindow: 262144,
+    displayName: 'Qwen3.8 Flash',
+    contextWindow: 1000000,
     costPer1kTokens: {
-      input: 0.00004815,
-      output: 0.0001931,
+      input: 0.00015,
+      output: 0.00047,
     },
   },
   {
@@ -64,13 +50,14 @@ export const MODELS: readonly ModelConfig[] = [
     provider: 'openrouter',
     providerModelId: 'openai/gpt-6-luna',
     structuredOutputMode: 'json-schema',
+    serviceTier: 'flex',
     reasoningEffort: 'none',
     allowedTiers: ['free', 'plus', 'premium'],
     displayName: 'GPT-6 Luna',
     contextWindow: 1050000,
     costPer1kTokens: {
-      input: 0.0001,
-      output: 0.0005,
+      input: 0.00005,
+      output: 0.00025,
     },
   },
   {
@@ -90,13 +77,19 @@ export const MODELS: readonly ModelConfig[] = [
   },
 ] as const;
 
+export const MODEL_ID_ALIASES: Readonly<Partial<Record<string, string>>> = {
+  'openai-gpt-5-nano': 'openai-gpt-6-luna',
+  'qwen-qwen3-30b-a3b-instruct-2507': 'qwen-qwen3.8-flash',
+};
+
 /**
  * Get model configuration by ID
  * @param modelId - The public model identifier
  * @returns Model configuration or null if not found
  */
 export function getModelById(modelId: string): ModelConfig | null {
-  return MODELS.find((m) => m.id === modelId) ?? null;
+  const currentId = MODEL_ID_ALIASES[modelId] ?? modelId;
+  return MODELS.find((model) => model.id === currentId) ?? null;
 }
 
 /**

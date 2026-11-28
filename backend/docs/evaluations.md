@@ -68,7 +68,7 @@ controls and structured outputs; neither lists `minimal` effort. Luna supports
 `none`, `low`, `medium`, `high`, `xhigh`, `max`; Haiku lists `low`, `medium`,
 `high`, `xhigh`, `max`. Both default to `medium` effort, and Haiku thinking is on
 by default. Omitting the reasoning setting does not disable it.
-Luna sends `reasoning: { effort: 'none' }`; Haiku sends
+Luna sends `service_tier: 'flex'` and `reasoning: { effort: 'none' }`. Haiku sends
 `reasoning: { effort: 'low', enabled: false }`. These settings are stored in
 `models.config.ts` and inherited by the experiment. Jev judging
 remains enabled and uses additional tokens.
@@ -143,18 +143,17 @@ run even when the suite is `all`.
   provider defaults. Catalog defaults/capabilities are recorded without silently
   modifying requests. A failed comparison preflight blocks all paid calls.
 
-For example, compare Nano's production `minimal` effort with `low`:
+To compare Luna's production reasoning setting with low reasoning, use
+`mode: 'models'` and define these two candidates. Both inherit the Flex service
+tier.
 
 ```ts
-baseline: { id: 'nano-minimal', provider: 'openrouter',
-  model: 'openai/gpt-5-nano', structuredOutputMode: 'json-schema' },
-candidate: { id: 'nano-low', provider: 'openrouter',
-  model: 'openai/gpt-5-nano', structuredOutputMode: 'json-schema',
+baseline: { id: 'luna-no-reasoning', provider: 'openrouter',
+  model: 'openai/gpt-6-luna', structuredOutputMode: 'json-schema' },
+candidate: { id: 'luna-low', provider: 'openrouter',
+  model: 'openai/gpt-6-luna', structuredOutputMode: 'json-schema',
   settings: { reasoningEffort: 'low' } },
-```
-
-Use `mode: 'models'`. Both inherit Nano's `flex` service tier; only the second
-candidate overrides effort. Reports and saved-result reuse use the exact resolved
+``` Reports and saved-result reuse use the exact resolved
 settings for each candidate.
 
 `--suite=base|all|development` selects a case list; `acceptance` remains an alias

@@ -43,6 +43,16 @@ describe('validateBatchRequest', () => {
     expect(validateBatchRequest(validRequest(), user)).toEqual(validRequest());
   });
 
+  it.each([
+    ['openai-gpt-5-nano', 'openai-gpt-6-luna'],
+    ['qwen-qwen3-30b-a3b-instruct-2507', 'qwen-qwen3.8-flash'],
+  ])('accepts a legacy model ID %s and routes it to %s', (legacyId, currentId) => {
+    const request = validRequest();
+    const original = { ...request.assistants[0], model: legacyId };
+    expect(validateBatchRequest({ assistants: [original] }, user).assistants)
+      .toEqual([{ ...original, model: currentId }]);
+  });
+
   it.each([true, false])('accepts avoidCommonAiSymbols=%s', (enabled) => {
     const request = validRequest();
     (request.assistants[0].options as Record<string, unknown>).avoidCommonAiSymbols = enabled;
@@ -94,7 +104,7 @@ describe('validateBatchRequest', () => {
       name: 'Editor',
       systemPrompt: 'Edit text',
       systemPromptVersion: 'v1',
-      allowedModels: ['openai-gpt-5-nano'],
+      allowedModels: ['openai-gpt-6-luna'],
     });
     const request = validRequest();
     request.assistants[0].model = 'open-router-free';

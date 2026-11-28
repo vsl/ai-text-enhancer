@@ -95,7 +95,7 @@ export function validateBatchRequest(value: unknown, user: UserProfile): BatchRe
 
     if (!model) fail(`${path}.model is not supported`);
     if (!role) fail(`${path}.aiRoleId is not supported`);
-    if (!role.allowedModels.includes(modelId)) fail(`${path} uses an incompatible role and model`);
+    if (!role.allowedModels.includes(model.id)) fail(`${path} uses an incompatible role and model`);
     if (userText.length > limits.maxUserTextLength) {
       fail(`${path}.userText exceeds the ${user.tier} tier limit of ${limits.maxUserTextLength} characters`);
     }
@@ -108,7 +108,7 @@ export function validateBatchRequest(value: unknown, user: UserProfile): BatchRe
 
     return {
       id,
-      model: modelId,
+      model: model.id,
       aiRoleId: roleId,
       userText,
       ...(item.contextText !== undefined && { contextText: item.contextText }),

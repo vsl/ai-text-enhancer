@@ -234,7 +234,7 @@ describe('WorkflowContext', () => {
     it('appends one independent assistant per selected model and persists the group together', () => {
       const { result, unmount } = renderHook(() => useWorkflow(), { wrapper });
       const original = result.current.configs;
-      const models = [AVAILABLE_MODELS[3], AVAILABLE_MODELS[4]];
+      const models = ['openai-gpt-6-luna', 'anthropic-claude-haiku-5.5'];
       const settings = { aiRoleId: 'email_assistant' as const, options: { ...DEFAULT_OPTIONS, tone: 'Polite' as const } };
       act(() => {
         expect(result.current.handleAddAssistants(models, settings)).toBe(true);

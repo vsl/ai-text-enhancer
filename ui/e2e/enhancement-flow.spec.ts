@@ -12,6 +12,7 @@ test.describe('Text Enhancement Flow', () => {
         name: 'Jev Test',
         configs: [
           { id: 1, model: 'open-router-free', aiRoleId: 'editor', options, enabled: true },
+          // Restore a workflow saved before GPT-5 Nano was retired.
           { id: 2, model: 'openai-gpt-5-nano', aiRoleId: 'email_assistant', options, enabled: true },
         ],
       }]));
@@ -353,7 +354,7 @@ test.describe('Text Enhancement Flow', () => {
     await expect(page.getByTestId('jev-selection-2')).toBeVisible();
     await secondChoice.check();
     await expect(firstChoice).not.toBeChecked();
-    await expect(secondChoice).toHaveAccessibleName(/Your pick from GPT-5 Nano/);
+    await expect(secondChoice).toHaveAccessibleName(/Your pick from GPT-6 Luna/);
     await expect(page.locator('[data-testid^=\"assistant-card-\"]').first()).toHaveAttribute('data-testid', 'assistant-card-2');
     const savedOrder = await page.evaluate(() => JSON.parse(localStorage.getItem('aiTextEnhancerWorkflows') || '[]')[0].configs.map((config: { id: number }) => config.id));
     expect(savedOrder).toEqual([1, 2]);

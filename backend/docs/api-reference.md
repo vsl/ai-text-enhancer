@@ -465,7 +465,7 @@ interface BatchRequest {
 ```typescript
 interface AssistantConfiguration {
   id: string;                   // Unique client-side identifier
-  model: string;                // Model identifier (e.g., 'qwen-qwen3-30b-a3b-instruct-2507')
+  model: string;                // Model identifier (e.g., 'qwen-qwen3.8-flash')
   aiRoleId: string;             // editor | email_assistant
   userText: string;             // Text to enhance (tier-based max length)
   contextText?: string;         // Optional context (tier-based max length)
@@ -636,7 +636,7 @@ These errors affect individual tasks within a batch. Other tasks may succeed.
   "assistants": [
     {
       "id": "task-001",
-      "model": "qwen-qwen3-30b-a3b-instruct-2507",
+      "model": "qwen-qwen3.8-flash",
       "aiRoleId": "editor",
       "userText": "this sentance has a typo and is unprofessional.",
       "options": {
@@ -656,7 +656,7 @@ These errors affect individual tasks within a batch. Other tasks may succeed.
   "assistants": [
     {
       "id": "edit-01",
-      "model": "qwen-qwen3-30b-a3b-instruct-2507",
+      "model": "qwen-qwen3.8-flash",
       "aiRoleId": "editor",
       "userText": "Quick summary of the meeting",
       "options": {
@@ -666,7 +666,7 @@ These errors affect individual tasks within a batch. Other tasks may succeed.
     },
     {
       "id": "translate-01",
-      "model": "qwen-qwen3-30b-a3b-instruct-2507",
+      "model": "qwen-qwen3.8-flash",
       "aiRoleId": "editor",
       "userText": "Welcome to our platform",
       "options": {
@@ -725,9 +725,13 @@ These errors affect individual tasks within a batch. Other tasks may succeed.
 
 | Model ID | Display Name | Provider | Access Tiers | Context Window |
 |----------|--------------|----------|--------------|----------------|
-| `openai-gpt-5-nano` | GPT-5 Nano | OpenRouter | Free, Plus, Premium | 400,000 |
+| `qwen-qwen3.8-flash` | Qwen3.8 Flash | OpenRouter | Free, Plus, Premium | 1,000,000 |
+| `openai-gpt-6-luna` | GPT-6 Luna (Flex) | OpenRouter | Free, Plus, Premium | 1,050,000 |
 | `open-router-free` | OpenRouter Free | OpenRouter | Free, Plus, Premium | 200,000 |
-| `qwen-qwen3-30b-a3b-instruct-2507` | Qwen3 30B A3B Instruct 2507 | OpenRouter | Free, Plus, Premium | 262,144 |
+| `anthropic-claude-haiku-5.5` | Claude Haiku 5.5 | OpenRouter | Free, Plus, Premium | 1,000,000 |
+
+Requests using `openai-gpt-5-nano` route to GPT-6 Luna. Requests using
+`qwen-qwen3-30b-a3b-instruct-2507` route to Qwen3.8 Flash.
 
 **Note:** Models are configured in `src/config/models.config.ts`. The LM Studio connector remains available for direct local connector tests but is not an API model.
 

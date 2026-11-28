@@ -247,10 +247,11 @@ describe('prompt evaluator', () => {
   });
 
   it.each([
-    ['openai/gpt-5-nano', 'minimal'],
-    ['openrouter/free', undefined],
-    ['unconfigured/model', undefined],
-  ] as const)('uses model-config reasoning effort when evaluating %s', async (model, reasoningEffort) => {
+    ['openai/gpt-6-luna', { serviceTier: 'flex', reasoningEffort: 'none' }, { mandatory: false, supported_efforts: ['none', 'low'] }],
+    ['qwen/qwen3.8-flash', { reasoningEnabled: false }, { mandatory: false }],
+    ['openrouter/free', {}, undefined],
+    ['unconfigured/model', {}, undefined],
+  ] as const)('uses configured service tier and reasoning when evaluating %s', async (model, settings, reasoning) => {
     const sendRequest = jest.fn().mockResolvedValue({
       text: '{"text":"ok"}',
       usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
@@ -264,13 +265,14 @@ describe('prompt evaluator', () => {
       connectors: { openrouter: { name: 'openrouter', supportsStreaming: false, sendRequest } },
       fetchImpl: jest.fn().mockResolvedValue({
         ok: true,
-        json: async () => ({ data: [{ id: model, supported_parameters: ['response_format', 'reasoning'],
-          ...(reasoningEffort && { reasoning: { mandatory: true, supported_efforts: ['minimal', 'low'] } }) }] }),
+        json: async () => ({ data: [{ id: model, supported_parameters: ['response_format', 'reasoning'], reasoning }] }),
       }) as unknown as typeof fetch,
     });
 
-    expect(sendRequest).toHaveBeenCalledWith(expect.objectContaining({ model, reasoningEffort }));
-    expect(report.candidates[0].settings.reasoningEffort).toBe(reasoningEffort);
+    expect(sendRequest).toHaveBeenCalledWith(expect.objectContaining({ model, ...settings }));
+    expect(report.candidates[0].settings).toEqual({
+      temperature: null, maxTokens: 2000, reasoningEffort: undefined, ...settings,
+    });
   });
 
   it('skips missing keys safely and records malformed structured output', async () => {

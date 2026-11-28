@@ -8,13 +8,14 @@ import {
   FORMALITY,
   LANGUAGES,
   LANGUAGE_LEVELS,
+  MODEL_ID_ALIASES,
   MODEL_NAMES,
   normalizeAiConfig,
   OPTIONS_CHECKBOXES,
   TIER_LIMITS,
   TONES,
 } from '@/lib/constants';
-import { MODELS } from '../../../backend/src/config/models.config';
+import { MODELS, MODEL_ID_ALIASES as BACKEND_MODEL_ID_ALIASES } from '../../../backend/src/config/models.config';
 import { ROLES } from '../../../backend/src/config/roles.config';
 import { TIER_LIMITS as BACKEND_TIER_LIMITS } from '../../../backend/src/config/tier-limits.config';
 import {
@@ -40,16 +41,15 @@ describe('UI/backend configuration parity', () => {
     expect([...AVAILABLE_MODELS].sort()).toEqual(MODELS.map(model => model.id).sort());
     expect(Object.keys(MODEL_NAMES).sort()).toEqual(MODELS.map(model => model.id).sort());
     expect(MODEL_NAMES).toMatchObject({
-      'openai-gpt-5-nano': 'GPT-5 Nano',
-      'qwen-qwen3-30b-a3b-instruct-2507': 'Qwen3 30B',
+      'qwen-qwen3.8-flash': 'Qwen3.8 Flash',
       'open-router-free': 'OpenRouter Free',
       'openai-gpt-6-luna': 'GPT-6 Luna',
       'anthropic-claude-haiku-5.5': 'Claude Haiku 5.5',
     });
-    expect(AVAILABLE_MODELS[0]).toBe('qwen-qwen3-30b-a3b-instruct-2507');
+    expect(AVAILABLE_MODELS[0]).toBe('qwen-qwen3.8-flash');
     for (const workflow of DEFAULT_WORKFLOWS) {
       expect(workflow.configs).toHaveLength(3);
-      expect(workflow.configs.map(config => config.model)).toEqual(['qwen-qwen3-30b-a3b-instruct-2507', 'openai-gpt-5-nano', 'open-router-free']);
+      expect(workflow.configs.map(config => config.model)).toEqual(['qwen-qwen3.8-flash', 'openai-gpt-6-luna', 'open-router-free']);
       expect(new Set(workflow.configs.map(config => config.id)).size).toBe(3);
       expect(new Set(workflow.configs.map(config => JSON.stringify(config.options))).size).toBe(3);
       expect(workflow.configs.every(config => config.enabled)).toBe(true);
@@ -83,11 +83,20 @@ describe('UI/backend configuration parity', () => {
       'translateTo',
     ]).toEqual(TRANSFORMATION_OPTION_KEYS);
     expect(MODELS.find(model => model.id === 'open-router-free')?.contextWindow).toBe(200000);
-    expect(MODELS.find(model => model.id === 'openai-gpt-5-nano')?.contextWindow).toBe(400000);
-    expect(MODELS.find(model => model.id === 'qwen-qwen3-30b-a3b-instruct-2507')?.contextWindow).toBe(262144);
+    expect(MODELS.find(model => model.id === 'openai-gpt-6-luna')?.contextWindow).toBe(1050000);
+    expect(MODELS.find(model => model.id === 'qwen-qwen3.8-flash')?.contextWindow).toBe(1000000);
   });
 
-  it('migrates legacy roles and retired models safely', () => {
+  it('migrates retired model IDs the same way as the API and preserves assistant settings', () => {
+    expect(MODEL_ID_ALIASES).toEqual(BACKEND_MODEL_ID_ALIASES);
+    const options = { ...DEFAULT_OPTIONS, tone: 'Polite' as const };
+    const stored = { id: 42, aiRoleId: 'email_assistant' as const, options, enabled: false };
+    for (const [legacyId, currentId] of Object.entries(MODEL_ID_ALIASES)) {
+      expect(normalizeAiConfig({ ...stored, model: legacyId })).toEqual({ ...stored, model: currentId });
+    }
+  });
+
+  it('migrates legacy roles and unknown models safely', () => {
     expect(DEFAULT_OPTIONS.avoidCommonAiSymbols).toBe(true);
     expect(normalizeAiConfig({ id: 0, options: { improve: false } as never }).options.avoidCommonAiSymbols).toBe(true);
     expect(normalizeAiConfig({ id: 0, options: { avoidCommonAiSymbols: false } as never }).options.avoidCommonAiSymbols).toBe(false);
@@ -104,7 +113,7 @@ describe('UI/backend configuration parity', () => {
         surprise: true,
       } as never,
     })).toEqual(expect.objectContaining({
-      model: 'qwen-qwen3-30b-a3b-instruct-2507',
+      model: 'qwen-qwen3.8-flash',
       aiRoleId: 'email_assistant',
       options: expect.objectContaining({
         shorten: true,
@@ -115,7 +124,7 @@ describe('UI/backend configuration parity', () => {
     }));
 
     expect(normalizeAiConfig({ id: 2, aiRole: 'Unknown role' })).toEqual(
-      expect.objectContaining({ model: 'qwen-qwen3-30b-a3b-instruct-2507', aiRoleId: 'editor' })
+      expect.objectContaining({ model: 'qwen-qwen3.8-flash', aiRoleId: 'editor' })
     );
   });
 

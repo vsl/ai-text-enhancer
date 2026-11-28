@@ -108,7 +108,7 @@ describe('Configuration Loader', () => {
 
     it('loads safe Jev defaults and optional overrides', () => {
       setupRequiredEnv();
-      expect(loadConfig().jev).toEqual({ modelId: 'typesafe/jev-1.13', timeoutMs: 5000 });
+      expect(loadConfig().jev).toEqual({ modelId: 'typesafe/jev-1.14', timeoutMs: 5000 });
 
       process.env.JEV_MODEL_ID = 'typesafe/jev-custom';
       process.env.JEV_TIMEOUT_MS = '8000';
