@@ -1,3 +1,4 @@
+import { OPTION_BEHAVIOR_CASES } from './option-behavior-cases.ts';
 import { PROMPT_EVALUATION_CASES } from './cases.ts';
 import { BOOLEAN_TRANSFORMATION_KEYS, FORMALITY_VALUES, TONE_VALUES, LANGUAGE_LEVEL_VALUES, LANGUAGE_VALUES } from '../src/config/transformation-options.config.ts';
 import type { PromptEvaluationCase } from '../src/evaluation/prompt-evaluator.ts';
@@ -114,6 +115,7 @@ const options: Array<{ label: string; options: PromptEvaluationCase['options'] }
   { label: 'emoji-with-simple-symbols', options: { addEmojis: true, avoidCommonAiSymbols: true, format: true } },
 ];
 export const DEVELOPMENT_CASES: PromptEvaluationCase[] = [
+  ...OPTION_BEHAVIOR_CASES,
   ...optionRegressions,
   ...PROMPT_EVALUATION_CASES.map(c => ({ ...c, critical: c.id.includes('protected') || c.id.includes('source-priority'), tags: [...(c.tags ?? []), 'known-regression'] })),
   ...roles.flatMap(roleId => options.map(({ label, options }): PromptEvaluationCase => ({

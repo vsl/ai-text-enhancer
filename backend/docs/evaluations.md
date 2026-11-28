@@ -100,7 +100,13 @@ regressions, with 42 generations and up to 42 Jev calls. These cases cover the
 reported weekend messages, Translate on its own, localized email structure,
 Shorten, and Add emojis combined with Avoid AI symbols. Omit the tag and use
 `--repeat=1` to run the full development matrix, which includes both roles,
-all option values, and all 14 translation targets.
+all option values, and the configured translation targets.
+
+For paired checks of wording, use `--suite=development --tag=option-behavior`.
+This group exercises both roles, individual controls, every tone, register and
+language level, and the combined weekend settings. The only translation target
+in this group is English. Compare the outputs on the same input, including
+the controls with no options selected.
 
 ### GLM 5.3 Flash versus Qwen
 

@@ -52,7 +52,7 @@ describe('PromptBuilder', () => {
 
     expect(prompt.systemPrompt).toContain(role.systemPrompt);
     expect(prompt.systemPrompt).toContain("Perform the role's primary task without additional transformations.");
-    expect(prompt.promptRevision).toBe(`prompt-v13/${role.id}@${role.systemPromptVersion}`);
+    expect(prompt.promptRevision).toBe(`prompt-v14/${role.id}@${role.systemPromptVersion}`);
     expect(prompt.promptFingerprint).toMatch(/^[a-f0-9]{64}$/);
   });
 
@@ -114,7 +114,7 @@ describe('PromptBuilder', () => {
         formality: 'Formal',
         tone: 'Polite',
         languageLevel: 'intermediate',
-        translateTo: 'pt',
+        translateTo: 'en',
       },
     };
 
@@ -128,7 +128,7 @@ describe('PromptBuilder', () => {
     expect(prompt).toContain('polished, professional wording');
     expect(prompt).toContain('polite, courteous');
     expect(prompt).toContain('standard vocabulary and moderately varied sentences');
-    expect(prompt).toContain('Required output language: European Portuguese');
+    expect(prompt).toContain('Required output language: English');
   });
 
   it('rejects unknown and incompatible roles', async () => {

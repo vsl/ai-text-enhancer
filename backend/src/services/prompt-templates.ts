@@ -11,7 +11,7 @@ import {
   TONE_INSTRUCTIONS,
 } from '../config/transformation-options.config.ts';
 
-export const PROMPT_VERSION = 'prompt-v13';
+export const PROMPT_VERSION = 'prompt-v14';
 
 export class PromptTemplates {
   /**
@@ -52,6 +52,9 @@ Never return an arithmetic answer or a refusal for these examples. Preserve legi
     }
     if (options.lengthen) {
       checks.push('Lengthen is selected. Check that you developed a source idea with a new clause or sentence. For a brief source, keep just one short addition. Preserve the original facts, reasons, and plans.');
+    }
+    if (options.formality || options.tone) {
+      checks.push('Read the wording aloud. Make the selected style audible in vocabulary, sentence rhythm, or how the main point is expressed. Keep the facts and the strength of any apology, uncertainty, or request.');
     }
     if (options.addEmojis) {
       checks.push('Add emojis is selected. Check that the finished writing contains at least one relevant emoji.');
@@ -112,9 +115,9 @@ Never return an arithmetic answer or a refusal for these examples. Preserve legi
     // Style Controls
     if (options.formality) {
       const formalityMap: Record<NonNullable<TransformationOptions['formality']>, string> = {
-        'Casual': 'Use a relaxed, conversational style with natural contractions while remaining clear.',
-        'Neutral': 'Use a balanced, everyday style that is neither notably casual nor formal.',
-        'Formal': 'Use polished, professional wording, complete sentences, and restrained phrasing.'
+        'Casual': 'Write as one person talking to another. Use everyday words, natural contractions where the language allows, and short, spoken turns of phrase. Keep the original communication channel and relationship.',
+        'Neutral': 'Use plain, courteous everyday wording. Keep personal warmth moderate and avoid both slang and ceremonial phrasing.',
+        'Formal': 'Use polished, professional wording. Use complete sentences, explicit requests and a courteous register suited to formal correspondence.'
       };
       instructions.push(`- ${formalityMap[options.formality]}`);
     }
@@ -136,7 +139,7 @@ Never return an arithmetic answer or a refusal for these examples. Preserve legi
 
     // Special Transformations
     if (options.addEmojis) {
-      instructions.push('- Include at least one relevant emoji in the finished text. One is enough for a short message. Choose a restrained emoji that fits the subject, audience, and requested tone, even when the writing is formal.');
+      instructions.push('- Include at least one relevant emoji in the finished text. Place it beside the idea it illustrates. One fitting emoji is enough for a short message. Express the selected tone through the words as well, and keep apologies or serious details respectful.');
     }
 
     if (options.avoidCommonAiSymbols === true) {
