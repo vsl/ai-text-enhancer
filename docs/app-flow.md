@@ -44,7 +44,7 @@ The UI implementation is mainly in [the assistant page](../ui/src/app/text-ai-as
   "assistants": [
     {
       "id": "1",
-      "model": "qwen-qwen3-30b-a3b-instruct-2507",
+      "model": "qwen-qwen3.8-flash",
       "aiRoleId": "email_assistant",
       "userText": "Ask Dana to send the report by Tuesday.",
       "contextText": "Dana already prepared the first draft.",

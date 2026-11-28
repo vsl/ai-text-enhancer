@@ -7,6 +7,7 @@
  */
 
 import type { SystemConfig, LLMProviderConfig, PaymentConfig } from '../types/config.types.ts';
+import { DEFAULT_JEV_MODEL_ID } from './jev.config.ts';
 import { MODELS, getModelsByProvider } from './models.config.ts';
 import { ROLES } from './roles.config.ts';
 import { TIER_LIMITS } from './tier-limits.config.ts';
@@ -99,7 +100,7 @@ export function loadConfig(): SystemConfig {
     maxBatchSize,
     exposeErrorDetails,
     jev: {
-      modelId: process.env.JEV_MODEL_ID || 'typesafe/jev-1.13',
+      modelId: process.env.JEV_MODEL_ID || DEFAULT_JEV_MODEL_ID,
       timeoutMs: jevTimeoutMs,
     },
     // Return deep copies to prevent mutation of original config

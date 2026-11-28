@@ -4,14 +4,18 @@
 
 import { AiConfig, AiRoleId, Options, Workflow, Language, LanguageLevel, Tier, TierLimits } from './types';
 
-export const AVAILABLE_MODELS = ['qwen-qwen3-30b-a3b-instruct-2507', 'openai-gpt-5-nano', 'open-router-free', 'openai-gpt-6-luna', 'anthropic-claude-haiku-5.5'] as const;
+export const AVAILABLE_MODELS = ['qwen-qwen3.8-flash', 'openai-gpt-6-luna', 'open-router-free', 'anthropic-claude-haiku-5.5'] as const;
 
 export const MODEL_NAMES: Record<string, string> = {
-  'openai-gpt-5-nano': 'GPT-5 Nano',
   'openai-gpt-6-luna': 'GPT-6 Luna',
   'anthropic-claude-haiku-5.5': 'Claude Haiku 5.5',
   'open-router-free': 'OpenRouter Free',
-  'qwen-qwen3-30b-a3b-instruct-2507': 'Qwen3 30B',
+  'qwen-qwen3.8-flash': 'Qwen3.8 Flash',
+};
+
+export const MODEL_ID_ALIASES: Readonly<Partial<Record<string, typeof AVAILABLE_MODELS[number]>>> = {
+  'openai-gpt-5-nano': 'openai-gpt-6-luna',
+  'qwen-qwen3-30b-a3b-instruct-2507': 'qwen-qwen3.8-flash',
 };
 
 export const AVAILABLE_AI_ROLES: readonly { id: AiRoleId; label: string }[] = [
@@ -127,14 +131,15 @@ export function normalizeAiConfig(
   const aiRoleId = AVAILABLE_AI_ROLES.some((role) => role.id === config.aiRoleId)
     ? config.aiRoleId!
     : LEGACY_ROLE_IDS[config.aiRole || ''] || 'editor';
+  const model = typeof config.model === 'string' ? MODEL_ID_ALIASES[config.model] ?? config.model : undefined;
   const stored: Partial<Options> = config.options || {};
   const shorten = typeof stored.shorten === 'boolean' ? stored.shorten : DEFAULT_OPTIONS.shorten;
   const lengthen = !shorten && typeof stored.lengthen === 'boolean' ? stored.lengthen : false;
 
   return {
     id: config.id,
-    model: typeof config.model === 'string' && AVAILABLE_MODELS.includes(config.model as typeof AVAILABLE_MODELS[number])
-      ? config.model
+    model: model && AVAILABLE_MODELS.includes(model as typeof AVAILABLE_MODELS[number])
+      ? model
       : AVAILABLE_MODELS[0],
     aiRoleId,
     options: {
@@ -168,14 +173,14 @@ export const DEFAULT_WORKFLOWS: Workflow[] = [
     configs: [
       {
         id: 1,
-        model: 'qwen-qwen3-30b-a3b-instruct-2507',
+        model: 'qwen-qwen3.8-flash',
         aiRoleId: 'editor',
         options: { ...DEFAULT_OPTIONS },
         enabled: true,
       },
       {
         id: 2,
-        model: 'openai-gpt-5-nano',
+        model: 'openai-gpt-6-luna',
         aiRoleId: 'editor',
         options: { ...DEFAULT_OPTIONS, improve: false, tone: 'Direct' },
         enabled: true,
@@ -194,14 +199,14 @@ export const DEFAULT_WORKFLOWS: Workflow[] = [
     configs: [
       {
         id: 1,
-        model: 'qwen-qwen3-30b-a3b-instruct-2507',
+        model: 'qwen-qwen3.8-flash',
         aiRoleId: 'email_assistant',
         options: { ...DEFAULT_OPTIONS, format: true, formality: 'Formal', tone: 'Polite' },
         enabled: true,
       },
       {
         id: 2,
-        model: 'openai-gpt-5-nano',
+        model: 'openai-gpt-6-luna',
         aiRoleId: 'email_assistant',
         options: { ...DEFAULT_OPTIONS, format: true, shorten: true, formality: 'Formal', tone: 'Direct' },
         enabled: true,
@@ -227,19 +232,19 @@ export const TIER_LIMITS: Record<Tier, TierLimits> = {
     maxTextLength: 1000,
     maxContextLength: 2500,
     maxBatchSize: 6,
-    availableModels: ['openai-gpt-5-nano', 'open-router-free', 'qwen-qwen3-30b-a3b-instruct-2507', 'openai-gpt-6-luna', 'anthropic-claude-haiku-5.5'],
+    availableModels: ['open-router-free', 'qwen-qwen3.8-flash', 'openai-gpt-6-luna', 'anthropic-claude-haiku-5.5'],
   },
   plus: {
     maxTextLength: 2000,
     maxContextLength: 3000,
     maxBatchSize: 10,
-    availableModels: ['openai-gpt-5-nano', 'open-router-free', 'qwen-qwen3-30b-a3b-instruct-2507', 'openai-gpt-6-luna', 'anthropic-claude-haiku-5.5'],
+    availableModels: ['open-router-free', 'qwen-qwen3.8-flash', 'openai-gpt-6-luna', 'anthropic-claude-haiku-5.5'],
   },
   premium: {
     maxTextLength: 5000,
     maxContextLength: 10000,
     maxBatchSize: 10,
-    availableModels: ['openai-gpt-5-nano', 'open-router-free', 'qwen-qwen3-30b-a3b-instruct-2507', 'openai-gpt-6-luna', 'anthropic-claude-haiku-5.5'],
+    availableModels: ['open-router-free', 'qwen-qwen3.8-flash', 'openai-gpt-6-luna', 'anthropic-claude-haiku-5.5'],
   },
 };
 

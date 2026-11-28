@@ -60,6 +60,7 @@ export interface PromptEvaluationReport {
     settings: {
       temperature: null;
       maxTokens: number;
+      serviceTier?: ModelConfig['serviceTier'];
       reasoningEffort?: ModelConfig['reasoningEffort'];
       reasoningEnabled?: boolean;
     };
@@ -213,6 +214,7 @@ export async function runPromptEvaluation(params: {
     const configured = MODELS.find(model =>
       model.provider === candidate.provider && model.providerModelId === candidate.model
     );
+    const serviceTier = configured?.serviceTier;
     const reasoningEffort = configured?.reasoningEffort;
     const reasoningEnabled = configured?.reasoningEnabled;
     const preflight = await preflightCandidate({ ...candidate, reasoningEffort, reasoningEnabled }, params.apiKeys[candidate.provider], params.fetchImpl);
@@ -223,6 +225,7 @@ export async function runPromptEvaluation(params: {
       modelRevision: null,
       structuredOutputMode: candidate.structuredOutputMode,
       settings: { temperature: null, maxTokens: MAX_TOKENS, reasoningEffort,
+        ...(serviceTier !== undefined && { serviceTier }),
         ...(reasoningEnabled !== undefined && { reasoningEnabled }) },
       preflight,
       status: preflight.status === 'available' && connector ? 'completed' : 'skipped',
@@ -260,6 +263,7 @@ export async function runPromptEvaluation(params: {
             systemPrompt,
             userPrompt: built.userPrompt,
             structuredOutputMode: candidate.structuredOutputMode,
+            ...(serviceTier !== undefined && { serviceTier }),
             reasoningEffort,
             ...(reasoningEnabled !== undefined && { reasoningEnabled }),
             maxTokens: MAX_TOKENS,

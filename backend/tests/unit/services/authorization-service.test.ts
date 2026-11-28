@@ -130,10 +130,9 @@ describe('AuthorizationService', () => {
       const user = createUser('free');
       const models = authzService.getAccessibleModels(user);
       
-      expect(models).toHaveLength(5);
+      expect(models).toHaveLength(4);
       expect(models).toContain('open-router-free');
-      expect(models).toContain('openai-gpt-5-nano');
-      expect(models).toContain('qwen-qwen3-30b-a3b-instruct-2507');
+      expect(models).toContain('qwen-qwen3.8-flash');
       expect(models).toContain('openai-gpt-6-luna');
       expect(models).toContain('anthropic-claude-haiku-5.5');
     });
@@ -142,10 +141,9 @@ describe('AuthorizationService', () => {
       const user = createUser('plus');
       const models = authzService.getAccessibleModels(user);
       
-      expect(models.length).toBe(5);
+      expect(models.length).toBe(4);
       expect(models).toContain('open-router-free');
-      expect(models).toContain('openai-gpt-5-nano');
-      expect(models).toContain('qwen-qwen3-30b-a3b-instruct-2507');
+      expect(models).toContain('qwen-qwen3.8-flash');
       expect(models).toContain('openai-gpt-6-luna');
       expect(models).toContain('anthropic-claude-haiku-5.5');
     });
@@ -154,10 +152,9 @@ describe('AuthorizationService', () => {
       const user = createUser('premium');
       const models = authzService.getAccessibleModels(user);
       
-      expect(models.length).toBe(5);
+      expect(models.length).toBe(4);
       expect(models).toContain('open-router-free');
-      expect(models).toContain('openai-gpt-5-nano');
-      expect(models).toContain('qwen-qwen3-30b-a3b-instruct-2507');
+      expect(models).toContain('qwen-qwen3.8-flash');
       expect(models).toContain('openai-gpt-6-luna');
       expect(models).toContain('anthropic-claude-haiku-5.5');
     });

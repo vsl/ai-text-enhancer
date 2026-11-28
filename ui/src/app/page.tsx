@@ -2,8 +2,8 @@ import Link from "next/link";
 import { ArrowRight, Bot, Layers3, SlidersHorizontal, Cpu } from "lucide-react";
 
 const examples = [
-  { model: "GPT-5 Nano", percentage: 88, text: "Thank you for the update. I’ve reviewed the revised timeline and it works well on our end. We’re happy to proceed with Thursday’s delivery." },
-  { model: "Qwen3 30B", percentage: 76, text: "Thanks for the update. The new timeline looks good to us. We’ll move forward with Thursday’s delivery and share final assets Wednesday." },
+  { model: "GPT-6 Luna", percentage: 88, text: "Thank you for the update. I’ve reviewed the revised timeline and it works well on our end. We’re happy to proceed with Thursday’s delivery." },
+  { model: "Qwen3.8 Flash", percentage: 76, text: "Thanks for the update. The new timeline looks good to us. We’ll move forward with Thursday’s delivery and share final assets Wednesday." },
   { model: "OpenRouter Free", percentage: 62, text: "Appreciate the update. The adjusted timeline is fine. We’ll deliver on Thursday and send assets Wednesday for review." },
 ];
 

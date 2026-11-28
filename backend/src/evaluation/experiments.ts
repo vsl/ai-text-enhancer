@@ -1,3 +1,4 @@
+import { DEFAULT_JEV_MODEL_ID } from '../config/jev.config.ts';
 import { MODELS } from '../config/models.config.ts';
 import { PROMPT_VERSION } from '../services/prompt-templates.ts';
 import { getRoleById } from '../config/roles.config.ts';
@@ -173,7 +174,7 @@ export async function createExperimentReport(definition: ExperimentDefinition, f
     datasetHash: await fingerprintPrompt(json(fixtures)), evaluatorHash: await fingerprintPrompt(json(EVALUATOR_DEFINITION)),
     evaluator: EVALUATOR_DEFINITION, fixtures, preflights: {}, records: [], definition: {
       id: definition.id, mode: definition.mode, suite: definition.suite ?? 'base', tier: definition.tier ?? 'free', repetitions: definition.repetitions ?? 3,
-      judge: { enabled: definition.judge?.enabled ?? true, model: definition.judge?.model ?? 'typesafe/jev-1.13', timeoutMs: definition.judge?.timeoutMs ?? 5000 },
+      judge: { enabled: definition.judge?.enabled ?? true, model: definition.judge?.model ?? DEFAULT_JEV_MODEL_ID, timeoutMs: definition.judge?.timeoutMs ?? 5000 },
       gates: { ...DEFAULT_GATES, ...definition.gates },
       candidates: [definition.baseline, definition.candidate].map(candidate => ({ id: candidate.id, provider: candidate.provider, model: candidate.model,
         prompt: { id: (candidate.prompt ?? PRODUCTION_PROMPT).id, version: (candidate.prompt ?? PRODUCTION_PROMPT).version }, settings: resolvedSettings(candidate, definition) })),

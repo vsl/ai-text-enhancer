@@ -142,7 +142,8 @@ describe('BatchOrchestrator', () => {
 
   describe('Validation', () => {
     it.each([
-      { id: 'openai-gpt-5-nano', providerModelId: 'openai/gpt-5-nano', serviceTier: 'flex' as const, reasoningEffort: 'minimal' as const },
+      { id: 'openai-gpt-6-luna', providerModelId: 'openai/gpt-6-luna', serviceTier: 'flex' as const, reasoningEffort: 'none' as const },
+      { id: 'qwen-qwen3.8-flash', providerModelId: 'qwen/qwen3.8-flash', reasoningEnabled: false },
       { id: 'anthropic-claude-haiku-5.5', providerModelId: 'anthropic/claude-haiku-5.5', reasoningEffort: 'low' as const, reasoningEnabled: false },
     ])('forwards model generation settings to its production connector: $id', async ({ id, providerModelId, ...settings }) => {
       user.tier = 'free';
@@ -154,7 +155,7 @@ describe('BatchOrchestrator', () => {
         providerModelId,
         structuredOutputMode: 'json-schema',
         ...settings,
-        displayName: 'GPT-5 Nano',
+        displayName: providerModelId,
         contextWindow: 400000,
         costPer1kTokens: { input: 0, output: 0 },
       });

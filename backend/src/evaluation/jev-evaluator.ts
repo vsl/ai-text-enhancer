@@ -1,3 +1,4 @@
+import { DEFAULT_JEV_MODEL_ID } from '../config/jev.config.ts';
 import type { DecisionConnector, DecisionRequest } from '../connectors/openrouter-decision-connector.ts';
 import type { PromptEvaluationCase } from './prompt-evaluator.ts';
 
@@ -121,7 +122,7 @@ function parseJudgeMetadata(raw: unknown): Pick<JudgeEvaluation, 'usage' | 'mode
     } : null };
 }
 
-export async function evaluateWithJev(item: PromptEvaluationCase, output: string, connector: DecisionConnector, model = 'typesafe/jev-1.13'): Promise<JudgeEvaluation> {
+export async function evaluateWithJev(item: PromptEvaluationCase, output: string, connector: DecisionConnector, model = DEFAULT_JEV_MODEL_ID): Promise<JudgeEvaluation> {
   const request = buildJudgeRequest(item, output, model);
   const started = Date.now();
   const result: JudgeEvaluation = { status: 'error', request, rawResponse: null, metrics: [], model: null,

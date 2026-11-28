@@ -28,8 +28,7 @@ Primary task:
 Quality standard: The result is fluent, accurate, internally consistent, easy to read, and contains no editing commentary or meta-explanation.`,
     allowedModels: [
       'open-router-free',
-      'openai-gpt-5-nano',
-      'qwen-qwen3-30b-a3b-instruct-2507',
+      'qwen-qwen3.8-flash',
       'openai-gpt-6-luna',
       'anthropic-claude-haiku-5.5',
     ],
@@ -50,8 +49,7 @@ Primary task:
 Quality standard: The result is concise but complete, natural rather than boilerplate, appropriately courteous, and immediately usable as an email.`,
     allowedModels: [
       'open-router-free',
-      'openai-gpt-5-nano',
-      'qwen-qwen3-30b-a3b-instruct-2507',
+      'qwen-qwen3.8-flash',
       'openai-gpt-6-luna',
       'anthropic-claude-haiku-5.5',
     ],

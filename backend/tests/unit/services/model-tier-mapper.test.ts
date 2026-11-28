@@ -92,7 +92,7 @@ describe('ModelTierMapper', () => {
       });
 
       it('should allow access to all models', () => {
-        const allModelIds = ['open-router-free', 'openai-gpt-5-nano', 'qwen-qwen3-30b-a3b-instruct-2507'];
+        const allModelIds = ['open-router-free', 'openai-gpt-6-luna', 'qwen-qwen3.8-flash'];
         allModelIds.forEach(modelId => {
           expect(
             ModelTierMapper.canAccessModel('premium', modelId)
@@ -111,30 +111,27 @@ describe('ModelTierMapper', () => {
   describe('getAccessibleModels', () => {
     it('should return only free models for free users', () => {
       const models = ModelTierMapper.getAccessibleModels('free');
-      expect(models).toHaveLength(5);
+      expect(models).toHaveLength(4);
       expect(models).toContain('open-router-free');
-      expect(models).toContain('openai-gpt-5-nano');
-      expect(models).toContain('qwen-qwen3-30b-a3b-instruct-2507');
+      expect(models).toContain('qwen-qwen3.8-flash');
       expect(models).toContain('openai-gpt-6-luna');
       expect(models).toContain('anthropic-claude-haiku-5.5');
     });
 
     it('should return free + plus models for plus users', () => {
       const models = ModelTierMapper.getAccessibleModels('plus');
-      expect(models.length).toBe(5);
+      expect(models.length).toBe(4);
       expect(models).toContain('open-router-free');
-      expect(models).toContain('openai-gpt-5-nano');
-      expect(models).toContain('qwen-qwen3-30b-a3b-instruct-2507');
+      expect(models).toContain('qwen-qwen3.8-flash');
       expect(models).toContain('openai-gpt-6-luna');
       expect(models).toContain('anthropic-claude-haiku-5.5');
     });
 
     it('should return all models for premium users', () => {
       const models = ModelTierMapper.getAccessibleModels('premium');
-      expect(models.length).toBe(5);
+      expect(models.length).toBe(4);
       expect(models).toContain('open-router-free');
-      expect(models).toContain('openai-gpt-5-nano');
-      expect(models).toContain('qwen-qwen3-30b-a3b-instruct-2507');
+      expect(models).toContain('qwen-qwen3.8-flash');
       expect(models).toContain('openai-gpt-6-luna');
       expect(models).toContain('anthropic-claude-haiku-5.5');
     });
@@ -154,17 +151,17 @@ describe('ModelTierMapper', () => {
       const premiumModels = ModelTierMapper.getAccessibleModels('premium');
       
       // Since all models allow all tiers, counts should be equal
-      expect(freeModels.length).toBe(5);
-      expect(plusModels.length).toBe(5);
-      expect(premiumModels.length).toBe(5);
+      expect(freeModels.length).toBe(4);
+      expect(plusModels.length).toBe(4);
+      expect(premiumModels.length).toBe(4);
       
       // All models should be accessible to all tiers in current config
       expect(freeModels).toContain('open-router-free');
       expect(plusModels).toContain('open-router-free');
       expect(premiumModels).toContain('open-router-free');
-      expect(freeModels).toContain('qwen-qwen3-30b-a3b-instruct-2507');
-      expect(plusModels).toContain('qwen-qwen3-30b-a3b-instruct-2507');
-      expect(premiumModels).toContain('qwen-qwen3-30b-a3b-instruct-2507');
+      expect(freeModels).toContain('qwen-qwen3.8-flash');
+      expect(plusModels).toContain('qwen-qwen3.8-flash');
+      expect(premiumModels).toContain('qwen-qwen3.8-flash');
     });
 
     it('should maintain correct tier level counts', () => {
@@ -172,9 +169,9 @@ describe('ModelTierMapper', () => {
       const plusCount = ModelTierMapper.getAccessibleModels('plus').length;
       const premiumCount = ModelTierMapper.getAccessibleModels('premium').length;
       
-      expect(freeCount).toBe(5);
-      expect(plusCount).toBe(5);
-      expect(premiumCount).toBe(5);
+      expect(freeCount).toBe(4);
+      expect(plusCount).toBe(4);
+      expect(premiumCount).toBe(4);
     });
   });
 });

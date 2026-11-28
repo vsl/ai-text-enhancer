@@ -171,9 +171,9 @@ describe('ConfigEditorModal Integration Tests', () => {
       );
 
       const modelSelect = screen.getByRole('combobox', { name: /model/i });
-      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
+      await user.selectOptions(modelSelect, 'openai-gpt-6-luna');
 
-      expect((modelSelect as HTMLSelectElement).value).toBe('openai-gpt-5-nano');
+      expect((modelSelect as HTMLSelectElement).value).toBe('openai-gpt-6-luna');
     });
 
     it('should change AI Role selection', async () => {
@@ -480,14 +480,14 @@ describe('ConfigEditorModal Integration Tests', () => {
     it('applies the same edited settings to all selected models in one save', async () => {
       const user = userEvent.setup();
       renderAdd(2);
-      await user.click(screen.getByRole('checkbox', { name: 'GPT-5 Nano' }));
-      expect(screen.getByRole('checkbox', { name: 'GPT-6 Luna' })).toBeDisabled();
+      await user.click(screen.getByRole('checkbox', { name: 'GPT-6 Luna' }));
+      expect(screen.getByRole('checkbox', { name: 'Claude Haiku 5.5' })).toBeDisabled();
       expect(screen.getByRole('checkbox', { name: 'OpenRouter Free' })).toBeEnabled();
       await user.selectOptions(screen.getByLabelText('AI role'), 'email_assistant');
       await user.selectOptions(screen.getByLabelText('Translate to'), 'pt');
       await user.click(screen.getByRole('button', { name: 'Add 2 assistants' }));
       expect(mockOnAdd).toHaveBeenCalledTimes(1);
-      expect(mockOnAdd).toHaveBeenCalledWith([sampleConfig.model, 'openai-gpt-5-nano'], {
+      expect(mockOnAdd).toHaveBeenCalledWith([sampleConfig.model, 'openai-gpt-6-luna'], {
         aiRoleId: 'email_assistant', options: { ...sampleConfig.options, translateTo: 'pt' },
       });
     });
@@ -497,16 +497,16 @@ describe('ConfigEditorModal Integration Tests', () => {
       renderAdd();
       await user.click(screen.getByRole('checkbox', { name: 'OpenRouter Free' }));
       expect(screen.getByRole('button', { name: 'Add assistant' })).toBeDisabled();
-      await user.click(screen.getByRole('checkbox', { name: 'GPT-5 Nano' }));
+      await user.click(screen.getByRole('checkbox', { name: 'GPT-6 Luna' }));
       expect(screen.getByRole('button', { name: 'Add assistant' })).toBeEnabled();
     });
 
     it('lets the user switch directly between models when only one slot is available', async () => {
       const user = userEvent.setup();
       renderAdd(1);
-      await user.click(screen.getByRole('radio', { name: 'GPT-5 Nano' }));
+      await user.click(screen.getByRole('radio', { name: 'GPT-6 Luna' }));
       await user.click(screen.getByRole('button', { name: 'Add assistant' }));
-      expect(mockOnAdd).toHaveBeenCalledWith(['openai-gpt-5-nano'], expect.anything());
+      expect(mockOnAdd).toHaveBeenCalledWith(['openai-gpt-6-luna'], expect.anything());
     });
 
     it('keeps the draft open and reports a rejected add', async () => {
@@ -521,7 +521,7 @@ describe('ConfigEditorModal Integration Tests', () => {
 
   describe('Editing all assistants', () => {
     const configs: AiConfig[] = [sampleConfig, {
-      ...sampleConfig, id: 2, model: 'openai-gpt-5-nano', enabled: false, aiRoleId: 'email_assistant',
+      ...sampleConfig, id: 2, model: 'openai-gpt-6-luna', enabled: false, aiRoleId: 'email_assistant',
       options: { ...sampleConfig.options, format: true, tone: 'Polite', lengthen: true, translateTo: 'pt' },
     }];
     const onApply = jest.fn();
@@ -616,7 +616,7 @@ describe('ConfigEditorModal Integration Tests', () => {
       expect(saveButton).toBeDisabled();
 
       const modelSelect = screen.getByRole('combobox', { name: /model/i });
-      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
+      await user.selectOptions(modelSelect, 'openai-gpt-6-luna');
 
       expect(saveButton).not.toBeDisabled();
     });
@@ -663,7 +663,7 @@ describe('ConfigEditorModal Integration Tests', () => {
       const modelSelect = screen.getByRole('combobox', { name: /model/i });
 
       // Change value
-      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
+      await user.selectOptions(modelSelect, 'openai-gpt-6-luna');
       expect(saveButton).not.toBeDisabled();
 
       // Revert value
@@ -687,7 +687,7 @@ describe('ConfigEditorModal Integration Tests', () => {
       );
 
       const modelSelect = screen.getByRole('combobox', { name: /model/i });
-      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
+      await user.selectOptions(modelSelect, 'openai-gpt-6-luna');
 
       const saveButton = screen.getByRole('button', { name: /save changes/i });
       await user.click(saveButton);
@@ -695,7 +695,7 @@ describe('ConfigEditorModal Integration Tests', () => {
       expect(mockOnSave).toHaveBeenCalledTimes(1);
       expect(mockOnSave).toHaveBeenCalledWith(
         expect.objectContaining({
-          model: 'openai-gpt-5-nano',
+          model: 'openai-gpt-6-luna',
         })
       );
     });
@@ -714,7 +714,7 @@ describe('ConfigEditorModal Integration Tests', () => {
       );
 
       const modelSelect = screen.getByRole('combobox', { name: /model/i });
-      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
+      await user.selectOptions(modelSelect, 'openai-gpt-6-luna');
 
       const aiRoleSelect = screen.getByRole('combobox', { name: /ai role/i });
       await user.selectOptions(aiRoleSelect, 'email_assistant');
@@ -727,7 +727,7 @@ describe('ConfigEditorModal Integration Tests', () => {
 
       expect(mockOnSave).toHaveBeenCalledWith(
         expect.objectContaining({
-          model: 'openai-gpt-5-nano',
+          model: 'openai-gpt-6-luna',
           aiRoleId: 'email_assistant',
           options: expect.objectContaining({
             format: true,
@@ -750,7 +750,7 @@ describe('ConfigEditorModal Integration Tests', () => {
       );
 
       const modelSelect = screen.getByRole('combobox', { name: /model/i });
-      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
+      await user.selectOptions(modelSelect, 'openai-gpt-6-luna');
 
       const saveButton = screen.getByRole('button', { name: /save changes/i });
       await user.click(saveButton);
@@ -799,7 +799,7 @@ describe('ConfigEditorModal Integration Tests', () => {
       );
 
       const modelSelect = screen.getByRole('combobox', { name: /model/i });
-      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
+      await user.selectOptions(modelSelect, 'openai-gpt-6-luna');
 
       const cancelButton = screen.getByRole('button', { name: /cancel/i });
       await user.click(cancelButton);
@@ -935,8 +935,8 @@ describe('ConfigEditorModal Integration Tests', () => {
       );
 
       const modelSelect = screen.getByRole('combobox', { name: /model/i });
-      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
-      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
+      await user.selectOptions(modelSelect, 'qwen-qwen3.8-flash');
+      await user.selectOptions(modelSelect, 'openai-gpt-6-luna');
 
       const improveCheckbox = screen.getByRole('checkbox', { name: /improve/i });
       await user.click(improveCheckbox);
@@ -947,7 +947,7 @@ describe('ConfigEditorModal Integration Tests', () => {
 
       expect(mockOnSave).toHaveBeenCalledWith(
         expect.objectContaining({
-          model: 'openai-gpt-5-nano',
+          model: 'openai-gpt-6-luna',
           options: expect.objectContaining({
             improve: true, // Back to original state
           }),
@@ -969,7 +969,7 @@ describe('ConfigEditorModal Integration Tests', () => {
       );
 
       const modelSelect = screen.getByRole('combobox', { name: /model/i });
-      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
+      await user.selectOptions(modelSelect, 'openai-gpt-6-luna');
 
       // Re-render with same props
       rerender(
@@ -982,7 +982,7 @@ describe('ConfigEditorModal Integration Tests', () => {
         />
       );
 
-      expect((modelSelect as HTMLSelectElement).value).toBe('openai-gpt-5-nano');
+      expect((modelSelect as HTMLSelectElement).value).toBe('openai-gpt-6-luna');
     });
   });
 });

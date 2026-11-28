@@ -31,6 +31,7 @@ describe('JevResultSelector', () => {
     expect(selection.scores.b).toBeCloseTo(0.8);
     expect(selection.scores.c).toBeCloseTo(0.6);
     const request: DecisionRequest = judge.decide.mock.calls[0][0];
+    expect(request.model).toBe('typesafe/jev-1.14');
     expect(Object.keys(request.questions)).toEqual(['candidate_1', 'candidate_2', 'candidate_3']);
     expect(request.questions.candidate_1.type).toBe('score');
     expect(request.questions.candidate_1.criteria).toHaveLength(10);
