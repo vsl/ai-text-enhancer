@@ -3,9 +3,8 @@
 import React, { createContext, useContext, useState, useRef, useCallback, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { AiConfig, AssistantSettingsPatch, Workflow, Result } from '@/lib/types';
-import { DEFAULT_WORKFLOWS, DEFAULT_OPTIONS, AUTH_ERROR_MESSAGES, normalizeAiConfig } from '@/lib/constants';
+import { DEFAULT_WORKFLOWS, DEFAULT_OPTIONS, normalizeAiConfig } from '@/lib/constants';
 import { API_BASE_URL } from '@/lib/runtime-config';
-import { getErrorMessage } from '@/lib/utils';
 import { useAuth } from './AuthContext';
 import type { BatchRequest, BatchResponse, BatchSelection } from '../../../backend/src/types/api.types';
 
@@ -281,7 +280,7 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
     });
     const request: BatchRequest = { assistants };
 
-    let requestErrorMessage: string | undefined;
+    let requestErrorCode = "UNKNOWN_ERROR";
     try {
       // Get auth token
       const token = await getAuthToken();
@@ -313,8 +312,7 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
         }
 
         const errorBody = await response.json().catch(() => null) as { error?: { code?: string } } | null;
-        const code = errorBody?.error?.code || (response.status === 429 ? 'QUOTA_EXCEEDED' : '');
-        requestErrorMessage = AUTH_ERROR_MESSAGES[code] || getErrorMessage(code);
+        requestErrorCode = errorBody?.error?.code || (response.status === 429 ? 'QUOTA_EXCEEDED' : 'UNKNOWN_ERROR');
         throw new Error(`API request failed with status ${response.status}`);
       }
 
@@ -344,11 +342,10 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
               error: false,
             });
           } else {
-            // Try to get auth-specific error message first
-            const errorMessage = AUTH_ERROR_MESSAGES[res.error?.code] || getErrorMessage(res.error?.code);
             newResults.set(configId, {
               configId,
-              text: errorMessage,
+              text: '',
+              errorCode: res.error?.code || 'UNKNOWN_ERROR',
               isLoading: false,
               error: true,
             });
@@ -373,7 +370,8 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
           enabledConfigs.forEach(config => {
             newResults.set(config.id, {
               configId: config.id,
-              text: 'Generation was cancelled.',
+              text: '',
+              errorCode: 'GENERATION_CANCELLED',
               isLoading: false,
               error: true,
             });
@@ -388,7 +386,8 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
           enabledConfigs.forEach(config => {
             newResults.set(config.id, {
               configId: config.id,
-              text: requestErrorMessage || getErrorMessage(''),
+              text: '',
+              errorCode: requestErrorCode,
               isLoading: false,
               error: true,
             });

@@ -1,10 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { useLocale } from "@/context/LocaleContext";
+import { formatMessage } from "@/lib/i18n";
 import { ArrowRight, Bot, Layers3, SlidersHorizontal, Cpu } from "lucide-react";
 
-const examples = [
-  { model: "GPT-6 Luna", percentage: 88, text: "Thank you for the update. I’ve reviewed the revised timeline and it works well on our end. We’re happy to proceed with Thursday’s delivery." },
-  { model: "Qwen3.8 Flash", percentage: 76, text: "Thanks for the update. The new timeline looks good to us. We’ll move forward with Thursday’s delivery and share final assets Wednesday." },
-  { model: "OpenRouter Free", percentage: 62, text: "Appreciate the update. The adjusted timeline is fine. We’ll deliver on Thursday and send assets Wednesday for review." },
+const exampleScores = [
+  { model: "GPT-6 Luna", percentage: 88 },
+  { model: "Qwen3.8 Flash", percentage: 76 },
+  { model: "OpenRouter Free", percentage: 62 },
 ];
 
 function PreferenceRow({ model, percentage, text, compact = false }: {
@@ -13,6 +17,7 @@ function PreferenceRow({ model, percentage, text, compact = false }: {
   text?: string;
   compact?: boolean;
 }) {
+  const { messages: { assistant }, percent } = useLocale();
   const chosen = percentage === 88;
   return (
     <div className={chosen
@@ -20,10 +25,10 @@ function PreferenceRow({ model, percentage, text, compact = false }: {
       : "rounded-xl border border-border bg-surface p-4"}>
       <div className="flex items-center justify-between gap-3 text-sm">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {chosen && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">Chosen by Jev</span>}
+          {chosen && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">{assistant.selectedByJev}</span>}
           <span className={chosen ? "font-medium text-foreground" : "text-muted-foreground"}>{model}</span>
         </div>
-        <span className={chosen ? "font-medium text-primary" : "text-tertiary"}>Jev score {percentage}%</span>
+        <span className={chosen ? "font-medium text-primary" : "text-tertiary"}>{formatMessage(assistant.jevScore, { score: percent(percentage / 100) })}</span>
       </div>
       <div className="mt-3 h-1 overflow-hidden rounded-full bg-border-strong">
         <div className={chosen ? "h-full rounded-full bg-primary" : "h-full rounded-full bg-tertiary/40"} style={{ width: percentage + "%" }} />
@@ -33,61 +38,64 @@ function PreferenceRow({ model, percentage, text, compact = false }: {
   );
 }
 
-const capabilities = [
-  { title: "Reusable workflows", body: "Save a combination of assistants and settings for a recurring task, such as Formal Email, and return to it later.", icon: Layers3 },
-  { title: "Multiple AI models", body: "Try the demo’s available models through one interface. Assistants in a workflow run in parallel and stay available for comparison.", icon: Cpu },
-  { title: "Specialized assistants", body: "Choose a General Assistant or Professional Email Assistant. Each has a distinct writing task.", icon: Bot },
-  { title: "Context & transformations", body: "Keep source text separate from reference context. Configure edits, length, formality, tone, language level, and translation.", icon: SlidersHorizontal },
-];
-
 export default function Home() {
+  const { messages, number } = useLocale();
+  const { home } = messages;
+  const workflow = messages.workflows["Formal Email"];
+  const capabilities = [
+    { title: home.reusable, body: formatMessage(home.reusableBody, { workflow }), icon: Layers3 },
+    { title: home.multipleModels, body: home.multipleModelsBody, icon: Cpu },
+    { title: home.specialized, body: home.specializedBody, icon: Bot },
+    { title: home.transformations, body: home.transformationsBody, icon: SlidersHorizontal },
+  ];
+
   return (
     <div>
       <section className="content-grid grid items-center gap-10 py-20 lg:grid-cols-[1.08fr_1fr] lg:gap-12 lg:py-24">
         <div>
           <span className="inline-flex rounded-full border border-border-strong bg-card px-3 py-1 text-xs font-medium text-muted-foreground">AI Text Enhancer</span>
           <h1 className="mt-7 max-w-[630px] text-[clamp(2rem,4vw,3.375rem)] font-semibold leading-[1.1] tracking-tight">
-            Stop repeating the same instructions to AI.
+            {home.title}
           </h1>
           <p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
-            Turn recurring writing tasks into reusable workflows. Run multiple AI models, compare their results, and let Jev evaluate the alternatives.
+            {home.intro}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Link href="/text-ai-assistants" className="inline-flex items-center gap-3 rounded-lg bg-primary px-5 py-3 font-medium text-white transition-colors hover:bg-primary-hover">
-              Try AI Text Enhancer <ArrowRight className="size-4" aria-hidden="true" />
+              {home.tryApp} <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
-            <span className="text-sm text-tertiary">No traditional signup · weekly demo allowance</span>
+            <span className="text-sm text-tertiary">{home.signup}</span>
           </div>
         </div>
-        <div className="rounded-2xl border border-border-strong bg-card p-5" aria-label="Illustrative Jev evaluation preview">
+        <div className="rounded-2xl border border-border-strong bg-card p-5" aria-label={home.preview}>
           <div className="flex items-center justify-between gap-3 border-b border-border pb-4 text-sm text-muted-foreground">
-            <span>Formal Email · 3 assistants</span>
+            <span>{formatMessage(home.previewTitle, { workflow, count: number(exampleScores.length) })}</span>
             <span className="rounded-full bg-surface-hover px-2.5 py-1 text-xs">Jev</span>
           </div>
-          <p className="mb-3 mt-5 text-xs font-semibold uppercase tracking-wider text-tertiary">Evaluated alternatives</p>
-          <div className="space-y-2.5">{examples.map((example) => <PreferenceRow key={example.model} {...example} compact />)}</div>
-          <p className="mt-4 text-xs text-tertiary">Illustrative preview · independent rubric scores</p>
+          <p className="mb-3 mt-5 text-xs font-semibold uppercase tracking-wider text-tertiary">{home.evaluated}</p>
+          <div className="space-y-2.5">{exampleScores.map((example) => <PreferenceRow key={example.model} {...example} compact />)}</div>
+          <p className="mt-4 text-xs text-tertiary">{home.previewNote}</p>
         </div>
       </section>
 
       <section className="border-t border-border">
         <div className="content-grid grid items-center gap-10 py-18 md:grid-cols-[0.9fr_1.1fr] lg:gap-16">
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Keep the setup. Change the text.</h2>
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{home.keepSetup}</h2>
             <p className="mt-4 max-w-lg text-base leading-7 text-muted-foreground">
-              General-purpose chats make you restate the same details for every recurring writing task. A workflow saves that setup once so next time you only bring the text.
+              {home.keepSetupBody}
             </p>
           </div>
           <div className="rounded-2xl border border-border-strong bg-card p-6">
-            <p className="text-xs font-semibold uppercase tracking-wider text-tertiary">Every time, you re-explain</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-tertiary">{home.reExplain}</p>
             <div className="mt-5 flex flex-wrap gap-2">
-              {["Tone", "Style", "Context", "Transformations", "Number of alternatives"].map((item) =>
+              {home.factors.map((item) =>
                 <span key={item} className="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-sm text-muted-foreground">{item}</span>
               )}
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-5 text-sm text-muted-foreground">
-              <span className="rounded-full bg-violet-surface px-3 py-1 font-medium text-primary">With a workflow</span>
-              <span>The setup is saved. You start with your text.</span>
+              <span className="rounded-full bg-violet-surface px-3 py-1 font-medium text-primary">{home.withWorkflow}</span>
+              <span>{home.savedSetup}</span>
             </div>
           </div>
         </div>
@@ -95,8 +103,8 @@ export default function Home() {
 
       <section className="border-t border-border">
         <div className="content-grid py-18">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">Capabilities</p>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Everything a recurring writing task needs</h2>
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">{home.capabilities}</p>
+          <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">{home.capabilitiesTitle}</h2>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             {capabilities.map(({ title, body, icon: Icon }) => (
               <article key={title} className="rounded-2xl border border-border-strong bg-card p-6">
@@ -107,9 +115,9 @@ export default function Home() {
             ))}
           </div>
           <article className="mt-4 rounded-2xl border border-violet-border bg-violet-surface/65 p-6">
-            <h3 className="text-base font-semibold">Avoid common AI symbols</h3>
+            <h3 className="text-base font-semibold">{home.avoidSymbols}</h3>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Prefer simpler punctuation and more natural phrasing without repeatedly asking the model to remove em dashes, semicolons, unnecessary formatting, and other common AI-writing patterns.
+              {home.avoidSymbolsBody}
             </p>
           </article>
         </div>
@@ -118,18 +126,18 @@ export default function Home() {
       <section className="border-t border-border">
         <div className="content-grid grid items-center gap-10 py-20 md:grid-cols-[0.9fr_1.1fr] lg:gap-16">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">Compare alternatives</p>
-            <h2 className="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl">Results evaluated with Jev</h2>
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary">{home.compare}</p>
+            <h2 className="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl">{home.resultsTitle}</h2>
             <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground">
-              Jev scores each result against the source, role, and enabled options. The highest score is highlighted, and every result stays available so you make the final choice.
+              {home.resultsBody}
             </p>
             <Link href="/text-ai-assistants" className="mt-6 inline-flex items-center gap-2 font-medium text-primary hover:text-primary-hover">
-              Try a workflow <ArrowRight className="size-4" aria-hidden="true" />
+              {home.tryWorkflow} <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
-          <div className="space-y-2.5 rounded-2xl border border-border-strong bg-card p-5" aria-label="Illustrative Jev result examples">
-            {examples.map((example) => <PreferenceRow key={example.model} {...example} />)}
-            <p className="pt-1 text-xs text-tertiary">Illustrative examples · independent rubric scores</p>
+          <div className="space-y-2.5 rounded-2xl border border-border-strong bg-card p-5" aria-label={home.examplesLabel}>
+            {exampleScores.map((example, index) => <PreferenceRow key={example.model} {...example} text={home.examples[index]} />)}
+            <p className="pt-1 text-xs text-tertiary">{home.examplesNote}</p>
           </div>
         </div>
       </section>

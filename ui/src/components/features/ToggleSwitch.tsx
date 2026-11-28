@@ -1,6 +1,7 @@
 "use client";
 
-import * as React from "react";
+import { useLocale } from "@/context/LocaleContext";
+import { formatMessage } from "@/lib/i18n";
 
 interface ToggleSwitchProps {
   checked: boolean;
@@ -9,17 +10,19 @@ interface ToggleSwitchProps {
   assistantName?: string;
 }
 
-export function ToggleSwitch({ checked, onChange, id, assistantName = "assistant" }: ToggleSwitchProps) {
+export function ToggleSwitch({ checked, onChange, id, assistantName }: ToggleSwitchProps) {
+  const { messages: { assistant } } = useLocale();
+  const name = assistantName ?? assistant.assistant;
   return (
     <label
       htmlFor={id}
       className="relative inline-block h-5 w-9 flex-shrink-0 m-0 cursor-pointer"
-      title={`${checked ? "Disable" : "Enable"} ${assistantName}`}
+      title={formatMessage(checked ? assistant.disable : assistant.enable, { name })}
     >
       <input
         type="checkbox"
         id={id}
-        aria-label={`Include ${assistantName} in generation`}
+        aria-label={formatMessage(assistant.include, { name })}
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
         className="peer absolute inset-0 z-10 m-0 size-full cursor-pointer opacity-0"

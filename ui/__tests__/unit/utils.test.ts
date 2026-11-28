@@ -1,8 +1,16 @@
 import { getErrorMessage } from '@/lib/utils';
 import { ERROR_MESSAGES } from '@/lib/constants';
+import { dictionaries } from '@/lib/i18n';
 
 describe('utils', () => {
   describe('getErrorMessage', () => {
+    it('uses the selected locale for known and unknown codes', () => {
+      expect(getErrorMessage('QUOTA_EXCEEDED', dictionaries.uk.errors))
+        .toBe(dictionaries.uk.errors.QUOTA_EXCEEDED);
+      expect(getErrorMessage('constructor', dictionaries['pt-PT'].errors))
+        .toBe(dictionaries['pt-PT'].errors.UNKNOWN_ERROR);
+    });
+
     it('should return correct message for BATCH_SIZE_EXCEEDED', () => {
       expect(getErrorMessage('BATCH_SIZE_EXCEEDED')).toBe(ERROR_MESSAGES.BATCH_SIZE_EXCEEDED);
     });

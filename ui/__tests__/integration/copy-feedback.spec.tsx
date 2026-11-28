@@ -16,6 +16,7 @@ describe('Copy Button Feedback', () => {
       shorten: false,
       lengthen: false,
       addEmojis: false,
+      avoidCommonAiSymbols: true,
       formality: 'Formal',
       tone: 'Confident',
       languageLevel: '',
@@ -86,9 +87,9 @@ describe('Copy Button Feedback', () => {
   });
 
   it('shows errors as alerts without result actions', () => {
-    render(<AssistantCard config={mockConfig} result={{ ...mockResult, text: 'Usage limit reached.', error: true }} copiedId={null} {...mockHandlers} />);
+    render(<AssistantCard config={mockConfig} result={{ ...mockResult, text: '', error: true, errorCode: 'INSUFFICIENT_QUOTA' }} copiedId={null} {...mockHandlers} />);
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Usage limit reached.');
+    expect(screen.getByRole('alert')).toHaveTextContent("this week's token allowance");
     expect(screen.queryByLabelText('Generated text')).not.toBeInTheDocument();
     expect(screen.queryByTestId('copy-result-1')).not.toBeInTheDocument();
   });

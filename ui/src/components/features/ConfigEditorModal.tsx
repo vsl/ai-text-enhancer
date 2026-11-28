@@ -12,6 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { InfoTooltip } from "@/components/features/InfoTooltip";
 import { useAuth } from "@/context/AuthContext";
+import { useLocale } from "@/context/LocaleContext";
+import { formatMessage, outputLanguageLabel } from "@/lib/i18n";
 import type { AiConfig, AiRoleId, AssistantSettingsPatch, Options } from "@/lib/types";
 import {
   AVAILABLE_MODELS,
@@ -22,8 +24,6 @@ import {
   TONES,
   LANGUAGE_LEVELS,
   LANGUAGES,
-  TOOLTIP_TEXTS,
-  getAiRoleLabel,
 } from "@/lib/constants";
 
 type ConfigEditorModalProps = { isOpen: boolean; onClose: () => void; onRestoreFocus?: () => void } & (
@@ -38,6 +38,7 @@ type ConfigEditorModalProps = { isOpen: boolean; onClose: () => void; onRestoreF
 );
 
 const mixed = "__mixed__";
+const actionNames = Object.keys(OPTIONS_CHECKBOXES) as (keyof typeof OPTIONS_CHECKBOXES)[];
 const sectionTitle = "mb-3 text-xs font-semibold uppercase tracking-wider text-tertiary";
 const fieldGrid = "grid grid-cols-1 gap-4 sm:grid-cols-2";
 const checkboxStyle = "size-4 shrink-0 cursor-pointer accent-primary focus-visible:outline-2 focus-visible:outline-primary";
@@ -59,6 +60,7 @@ interface SelectFieldProps {
 }
 
 function SelectField({ name, label, tooltip, value, hasMixedValues, onChange, children }: SelectFieldProps) {
+  const { messages: { editor } } = useLocale();
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -67,7 +69,7 @@ function SelectField({ name, label, tooltip, value, hasMixedValues, onChange, ch
       </div>
       <select id={name} name={name} value={value ?? mixed} onChange={e => onChange(e.target.value)}
         className="w-full min-w-0 rounded-xl border border-border-strong bg-input px-3 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none">
-        {hasMixedValues && <option value={mixed}>Mixed · keep individual settings</option>}
+        {hasMixedValues && <option value={mixed}>{editor.mixed}</option>}
         {children}
       </select>
     </div>
@@ -82,6 +84,10 @@ export function ConfigEditorModal(props: ConfigEditorModalProps) {
 
 function EditorForm(props: ConfigEditorModalProps) {
   const { tierLimits } = useAuth();
+  const { messages, number, count } = useLocale();
+  const { editor, shared, tooltips } = messages;
+  const modelLabel = (value: string) => tierLimits.availableModels.includes(value)
+    ? MODEL_NAMES[value] : formatMessage(editor.unavailable, { name: MODEL_NAMES[value] });
   const titleRef = useRef<HTMLHeadingElement>(null);
   const configs = props.mode === "bulk" ? props.configs : [props.configData];
   const [model, setModel] = useState(configs[0].model);
@@ -94,7 +100,7 @@ function EditorForm(props: ConfigEditorModalProps) {
   });
   const [roleChange, setRoleChange] = useState<AiRoleId>();
   const [optionChanges, setOptionChanges] = useState<Partial<Options>>({});
-  const [addError, setAddError] = useState("");
+  const [addError, setAddError] = useState(false);
   const initialRole = sharedValue(configs, config => config.aiRoleId);
   const role = roleChange ?? initialRole;
   const originalOption = (name: string) => sharedValue(configs, config => config.options[name]);
@@ -134,11 +140,12 @@ function EditorForm(props: ConfigEditorModalProps) {
       selectedModels.every(value => tierLimits.availableModels.includes(value))
     : dirty;
   const assistantCount = props.mode === "add" ? selectedModels.length : configs.length;
-  const countLabel = `${assistantCount} assistant${assistantCount === 1 ? "" : "s"}`;
-  const saveLabel = props.mode === "bulk" ? `Apply to ${countLabel}`
-    : props.mode === "add" ? (assistantCount < 2 ? "Add assistant" : `Add ${countLabel}`) : "Save changes";
-  const title = props.mode === "bulk" ? "Edit all assistants"
-    : props.mode === "add" ? "Add assistants" : getAiRoleLabel(props.configData.aiRoleId);
+  const saveLabel = props.mode === "bulk" ? count(editor.apply, assistantCount)
+    : props.mode === "add" ? (assistantCount < 2 ? editor.addOne : formatMessage(editor.addMany, { count: number(assistantCount) }))
+      : editor.save;
+  const title = props.mode === "bulk" ? editor.editAll
+    : props.mode === "add" ? messages.workspace.addAssistants
+      : (messages.roles[props.configData.aiRoleId] ?? messages.roles.editor);
 
   const submit = () => {
     if (!canSave) return;
@@ -155,7 +162,7 @@ function EditorForm(props: ConfigEditorModalProps) {
       if (props.mode === "edit") {
         props.onSave({ ...props.configData, ...settings, model });
       } else if (!props.onAdd(selectedModels, settings)) {
-        setAddError("These models could not be added. Check the available models and the workflow limit.");
+        setAddError(true);
         return;
       }
     }
@@ -163,8 +170,8 @@ function EditorForm(props: ConfigEditorModalProps) {
   };
 
   const translation = option("translateTo");
-  const levelTooltip = translation === undefined ? TOOLTIP_TEXTS.level : translation
-    ? "Adjusts the complexity of the translated language." : "Adjusts the complexity of the original language.";
+  const levelTooltip = translation === undefined ? tooltips.level : translation
+    ? tooltips.translatedLevel : tooltips.originalLevel;
 
   return (
     <Sheet open onOpenChange={open => { if (!open) props.onClose(); }}>
@@ -177,19 +184,19 @@ function EditorForm(props: ConfigEditorModalProps) {
           }
         }}>
         <SheetHeader className="shrink-0 border-b border-border px-6 pb-5 pt-6 sm:px-8">
-          {props.mode === "edit" && <span className="text-sm text-tertiary">Edit assistant</span>}
+          {props.mode === "edit" && <span className="text-sm text-tertiary">{editor.edit}</span>}
           <SheetTitle ref={titleRef} tabIndex={-1} className="pr-6 text-2xl font-semibold tracking-tight">{title}</SheetTitle>
           <SheetDescription className={props.mode === "edit" ? "sr-only" : "pr-5 text-sm leading-5 text-muted-foreground"}>
-            {props.mode === "bulk" ? `Each change applies to all ${countLabel}, including those turned off.`
-              : props.mode === "add" ? "Choose models to compare. Each gets its own assistant with the settings below."
-              : "Configure the model, role, actions, style, and language for this assistant."}
+            {props.mode === "bulk" ? count(editor.bulkDescription, assistantCount)
+              : props.mode === "add" ? editor.addDescription
+              : editor.editDescription}
           </SheetDescription>
         </SheetHeader>
 
         <div className="min-h-0 flex-1 space-y-7 overflow-y-auto px-6 py-6 sm:px-8">
           {props.mode === "add" && (
             <fieldset aria-describedby="model-slot-count">
-              <legend className={sectionTitle}>Models</legend>
+              <legend className={sectionTitle}>{editor.models}</legend>
               <div className="grid gap-2 sm:grid-cols-2">
                 {AVAILABLE_MODELS.map(value => {
                   const selected = selectedModels.includes(value);
@@ -200,48 +207,49 @@ function EditorForm(props: ConfigEditorModalProps) {
                     <label key={value} className={`flex min-h-10 items-center gap-3 rounded-xl border px-3 py-2 text-sm ${selected ? "border-violet-border bg-violet-surface/70" : "border-border-strong bg-input"} ${disabled ? "cursor-not-allowed text-tertiary" : "cursor-pointer"}`}>
                       <input type={singleSlot ? "radio" : "checkbox"} name="models" value={value} disabled={disabled}
                         checked={selected} className={checkboxStyle} onChange={event => {
-                          setAddError("");
+                          setAddError(false);
                           if (singleSlot) setSelectedModels([value]);
                           else if (event.target.checked) setSelectedModels(current => [...current, value]);
                           else setSelectedModels(current => current.filter(item => item !== value));
                         }} />
-                      {MODEL_NAMES[value]}{!available && " (Unavailable)"}
+                      {modelLabel(value)}
                     </label>
                   );
                 })}
               </div>
               <p id="model-slot-count" aria-live="polite" className="mt-2 text-xs text-muted-foreground">
-                {selectedModels.length} selected · {props.remainingSlots} {props.remainingSlots === 1 ? "slot" : "slots"} available
+                {formatMessage(editor.selected, { count: number(selectedModels.length) })} · {count(editor.slots, props.remainingSlots)}
               </p>
             </fieldset>
           )}
 
           <section>
-            {props.mode === "edit" && <h3 className={sectionTitle}>Base setup</h3>}
+            {props.mode === "edit" && <h3 className={sectionTitle}>{editor.base}</h3>}
             <div className={props.mode === "edit" ? fieldGrid : ""}>
               {props.mode === "edit" && (
-                <SelectField name="model" label="Model" tooltip={TOOLTIP_TEXTS.model} value={model} onChange={setModel}>
+                <SelectField name="model" label={editor.model} tooltip={tooltips.model} value={model} onChange={setModel}>
                   {AVAILABLE_MODELS.map(value => (
                     <option key={value} value={value} disabled={!tierLimits.availableModels.includes(value)}>
-                      {MODEL_NAMES[value]}{!tierLimits.availableModels.includes(value) && " (Unavailable)"}
+                      {modelLabel(value)}
                     </option>
                   ))}
                 </SelectField>
               )}
-              <SelectField name="aiRoleId" label="AI role" tooltip={TOOLTIP_TEXTS.aiRole} value={role}
+              <SelectField name="aiRoleId" label={editor.role} tooltip={tooltips.aiRole} value={role}
                 hasMixedValues={initialRole === undefined} onChange={value => setRoleChange(value === mixed || value === initialRole ? undefined : value as AiRoleId)}>
-                {AVAILABLE_AI_ROLES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+                {AVAILABLE_AI_ROLES.map(item => <option key={item.id} value={item.id}>{messages.roles[item.id]}</option>)}
               </SelectField>
             </div>
           </section>
 
           <fieldset>
-            <legend className={sectionTitle}>Actions</legend>
-            {props.mode === "bulk" && Object.keys(OPTIONS_CHECKBOXES).some(name => originalOption(name) === undefined) && (
-              <p className="mb-3 text-xs text-muted-foreground">A dash means assistants use different settings.</p>
+            <legend className={sectionTitle}>{editor.actions}</legend>
+            {props.mode === "bulk" && actionNames.some(name => originalOption(name) === undefined) && (
+              <p className="mb-3 text-xs text-muted-foreground">{editor.mixedActions}</p>
             )}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {Object.entries(OPTIONS_CHECKBOXES).map(([name, label]) => {
+              {actionNames.map((name) => {
+                const label = messages.actions[name];
                 const value = option(name);
                 const canReset = props.mode === "bulk" && originalOption(name) === undefined && optionChanges[name] !== undefined;
                 return (
@@ -253,10 +261,10 @@ function EditorForm(props: ConfigEditorModalProps) {
                       {label}
                     </label>
                     {canReset && (
-                      <button type="button" aria-label={`Restore individual settings for ${label}`} className="text-xs underline"
-                        onClick={() => changeOption(name, undefined)}>Reset</button>
+                      <button type="button" aria-label={formatMessage(editor.restore, { label })} className="text-xs underline"
+                        onClick={() => changeOption(name, undefined)}>{editor.reset}</button>
                     )}
-                    <InfoTooltip text={TOOLTIP_TEXTS[name as keyof typeof OPTIONS_CHECKBOXES]} />
+                    <InfoTooltip text={tooltips[name]} />
                   </div>
                 );
               })}
@@ -264,32 +272,32 @@ function EditorForm(props: ConfigEditorModalProps) {
           </fieldset>
 
           <section>
-            <h3 className={sectionTitle}>Writing style</h3>
+            <h3 className={sectionTitle}>{editor.writingStyle}</h3>
             <div className={fieldGrid}>
-              {selectOption("formality", "Formality", TOOLTIP_TEXTS.formality,
-                FORMALITY.map(value => <option key={value}>{value}</option>))}
-              {selectOption("tone", "Tone", TOOLTIP_TEXTS.tone,
-                TONES.map(value => <option key={value}>{value}</option>))}
+              {selectOption("formality", editor.formality, tooltips.formality,
+                FORMALITY.map(value => <option key={value} value={value}>{messages.formality[value]}</option>))}
+              {selectOption("tone", editor.tone, tooltips.tone,
+                TONES.map(value => <option key={value} value={value}>{messages.tones[value]}</option>))}
             </div>
           </section>
 
           <section>
-            <h3 className={sectionTitle}>Language</h3>
+            <h3 className={sectionTitle}>{editor.language}</h3>
             <div className={fieldGrid}>
-              {selectOption("languageLevel", "Level", levelTooltip,
-                LANGUAGE_LEVELS.map(item => <option key={item.value} value={item.value}>{item.label}</option>))}
-              {selectOption("translateTo", "Translate to", TOOLTIP_TEXTS.translateTo,
-                LANGUAGES.map(item => <option key={item.code} value={item.code}>{item.name}</option>))}
+              {selectOption("languageLevel", editor.level, levelTooltip,
+                LANGUAGE_LEVELS.map(item => <option key={item.value} value={item.value}>{messages.levels[item.value as Options["languageLevel"]] ?? item.label}</option>))}
+              {selectOption("translateTo", editor.translateTo, tooltips.translateTo,
+                LANGUAGES.map(item => <option key={item.code} value={item.code}>{outputLanguageLabel(messages, item)}</option>))}
             </div>
           </section>
         </div>
 
         <SheetFooter className="shrink-0 border-t border-border bg-card px-6 py-4 sm:px-8">
-          {addError && <p role="alert" className="text-sm text-destructive">{addError}</p>}
+          {addError && <p role="alert" className="text-sm text-destructive">{editor.addError}</p>}
           <div className="flex w-full justify-end gap-3">
-            <Button onClick={props.onClose} variant="secondary" type="button" title="Discard changes and close editor"
+            <Button onClick={props.onClose} variant="secondary" type="button" title={editor.discard}
               className="h-10 cursor-pointer border border-border-strong bg-surface px-4 text-foreground hover:bg-surface-hover">
-              Cancel
+              {shared.cancel}
             </Button>
             <Button onClick={submit} disabled={!canSave} type="button" title={saveLabel}
               className="h-10 cursor-pointer bg-primary px-4 text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50">

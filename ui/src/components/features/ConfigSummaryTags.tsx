@@ -2,7 +2,9 @@
 
 import { ShieldCheck } from "lucide-react";
 import { Options } from "@/lib/types";
-import { LANGUAGE_LEVELS, LANGUAGES } from "@/lib/constants";
+import { LANGUAGES } from "@/lib/constants";
+import { useLocale } from "@/context/LocaleContext";
+import { outputLanguageLabel } from "@/lib/i18n";
 
 interface ConfigSummaryTagsProps {
   options: Options;
@@ -10,22 +12,23 @@ interface ConfigSummaryTagsProps {
 }
 
 export function ConfigSummaryTags({ options, onClick }: ConfigSummaryTagsProps) {
+  const { messages } = useLocale();
+  const { assistant } = messages;
   const actions: string[] = [];
-  if (options.improve) actions.push("Improve");
-  if (options.fixMistakes) actions.push("Fix mistakes");
-  if (options.format) actions.push("Format");
-  if (options.shorten) actions.push("Shorten");
-  if (options.lengthen) actions.push("Lengthen");
-  if (options.addEmojis) actions.push("Add emojis");
+  if (options.improve) actions.push(messages.actions.improve);
+  if (options.fixMistakes) actions.push(assistant.summaryFixMistakes);
+  if (options.format) actions.push(messages.actions.format);
+  if (options.shorten) actions.push(messages.actions.shorten);
+  if (options.lengthen) actions.push(messages.actions.lengthen);
+  if (options.addEmojis) actions.push(assistant.summaryAddEmojis);
 
-  const style: string[] = [options.formality, options.tone];
+  const style: string[] = [messages.formality[options.formality], messages.tones[options.tone]];
   if (options.languageLevel) {
-    const level = LANGUAGE_LEVELS.find((item) => item.value === options.languageLevel);
-    if (level) style.push(level.label);
+    style.push(messages.levels[options.languageLevel]);
   }
   if (options.translateTo) {
     const language = LANGUAGES.find((item) => item.code === options.translateTo);
-    if (language && language.name !== "No Translation") style.push("→ " + language.name);
+    if (language) style.push("→ " + outputLanguageLabel(messages, language));
   }
 
   const tags = (
@@ -39,7 +42,7 @@ export function ConfigSummaryTags({ options, onClick }: ConfigSummaryTagsProps) 
       {options.avoidCommonAiSymbols && (
         <span className="inline-flex items-center gap-1 rounded-md border border-violet-border bg-violet-surface/50 px-2 py-0.5 text-xs text-primary">
           <ShieldCheck className="size-3" aria-hidden="true" />
-          Avoid AI symbols
+          {assistant.avoidSymbols}
         </span>
       )}
     </span>
@@ -50,9 +53,9 @@ export function ConfigSummaryTags({ options, onClick }: ConfigSummaryTagsProps) 
       className="mt-4 w-full cursor-pointer rounded-md text-left focus-visible:outline-2 focus-visible:outline-primary"
       onClick={onClick}
       type="button"
-      title="Edit this assistant"
-      aria-label="Edit assistant configuration"
-      aria-description={options.avoidCommonAiSymbols ? "Avoid common AI symbols is enabled for this assistant." : undefined}
+      title={assistant.editTitle}
+      aria-label={assistant.editConfiguration}
+      aria-description={options.avoidCommonAiSymbols ? assistant.avoidSymbolsDescription : undefined}
     >
       {tags}
     </button>

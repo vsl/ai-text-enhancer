@@ -6,6 +6,14 @@ import { cn } from "@/lib/utils";
 
 const DropdownMenu = DropdownMenuPrimitive.Root;
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
+const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
+
+const itemClassName = cn(
+  "relative flex cursor-pointer select-none items-center rounded px-4 py-3 text-sm outline-none transition-colors",
+  "hover:bg-primary hover:text-primary-foreground",
+  "focus:bg-primary focus:text-primary-foreground",
+  "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+);
 
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
@@ -33,16 +41,22 @@ const DropdownMenuItem = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Item
     ref={ref}
-    className={cn(
-      "relative flex cursor-pointer select-none items-center rounded px-4 py-3 text-sm outline-none transition-colors",
-      "hover:bg-primary hover:text-primary-foreground",
-      "focus:bg-primary focus:text-primary-foreground",
-      "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      className
-    )}
+    className={cn(itemClassName, className)}
     {...props}
   />
 ));
 DropdownMenuItem.displayName = DropdownMenuPrimitive.Item.displayName;
 
-export { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem };
+function DropdownMenuRadioItem({ children, className, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) {
+  return (
+    <DropdownMenuPrimitive.RadioItem className={cn(itemClassName, "pl-9", className)} {...props}>
+      <DropdownMenuPrimitive.ItemIndicator aria-hidden="true" className="absolute left-4">✓</DropdownMenuPrimitive.ItemIndicator>
+      {children}
+    </DropdownMenuPrimitive.RadioItem>
+  );
+}
+
+export {
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
+  DropdownMenuRadioGroup, DropdownMenuRadioItem,
+};
