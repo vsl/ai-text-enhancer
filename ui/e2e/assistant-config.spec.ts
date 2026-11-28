@@ -16,41 +16,35 @@ test.describe('Assistant Configuration', () => {
     
     // Modal should open
     await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('dialog').getByRole('heading', { name: 'New AI Assistant' })).toBeVisible();
+    await expect(page.getByRole('dialog').getByRole('heading', { name: 'Add assistants' })).toBeVisible();
   });
 
-  test('should add new assistant with custom configuration', async ({ page }) => {
-    // Click Add Assistant
+  test('adds two models with the same settings, then edits one setting across the workflow', async ({ page }) => {
+    const cards = page.locator('[data-testid^="assistant-card-"]');
+    await expect(cards).toHaveCount(3);
     await page.getByTestId('add-assistant-button').click();
-    
-    // Wait for modal
-    await expect(page.getByRole('dialog')).toBeVisible();
-    
-    // Select model
-    await page.locator('select[name="model"]').selectOption('open-router-free');
-    
-    // Select AI Role
-    await page.locator('select[name="aiRoleId"]').selectOption('email_assistant');
-    
-    // Check some action options
-    await page.locator('input[name="improve"]').check();
-    await page.locator('input[name="fixMistakes"]').check();
-    
-    // Select formality
-    await page.locator('select[name="formality"]').selectOption('Casual');
-    
-    // Select tone
-    await page.locator('select[name="tone"]').selectOption('Cheerful');
-    
-    // Click Save button
-    await page.getByRole('button', { name: 'Save' }).click();
-    
-    // Modal should close
-    await expect(page.getByRole('dialog')).not.toBeVisible();
-    
-    // New assistant card should appear
-    await expect(page.locator('text=Professional Email Assistant').first()).toBeVisible();
-    await expect(page.getByText('OpenRouter Free').first()).toBeVisible();
+    const dialog = page.getByRole('dialog');
+    const models = dialog.getByRole('group', { name: 'Models' });
+    await models.locator('input:checked').uncheck();
+    await models.getByLabel('GPT-6 Luna').check();
+    await models.getByLabel('Claude Haiku 5.5').check();
+    await dialog.getByRole('combobox', { name: 'AI role', exact: true }).selectOption('email_assistant');
+    await dialog.getByRole('combobox', { name: 'Tone', exact: true }).selectOption('Cheerful');
+    await dialog.getByRole('button', { name: 'Add 2 assistants' }).click();
+    await expect(cards).toHaveCount(5);
+    const emails = cards.filter({ hasText: 'Professional Email Assistant' });
+    await expect(emails).toHaveCount(2);
+    await expect(emails.getByRole('heading', { name: 'GPT-6 Luna' })).toBeVisible();
+    await expect(emails.getByRole('heading', { name: 'Claude Haiku 5.5' })).toBeVisible();
+    await expect(emails.getByText('Cheerful')).toHaveCount(2);
+
+    await page.getByRole('button', { name: 'Edit all', exact: true }).click();
+    await expect(dialog.getByRole('combobox', { name: 'Tone', exact: true }).locator('option:checked')).toHaveText('Mixed · keep individual settings');
+    await dialog.getByRole('combobox', { name: 'Translate to', exact: true }).selectOption('pt');
+    await dialog.getByRole('button', { name: 'Apply to 5 assistants' }).click();
+    await page.reload();
+    await expect(cards.getByText('→ Portuguese')).toHaveCount(5);
+    await expect(emails.getByText('Cheerful')).toHaveCount(2);
   });
 
   test('should cancel adding new assistant', async ({ page }) => {
@@ -58,7 +52,7 @@ test.describe('Assistant Configuration', () => {
     await page.getByTestId('add-assistant-button').click();
     
     // Make some changes
-    await page.locator('select[name="model"]').selectOption('open-router-free');
+    await page.getByRole('checkbox', { name: 'OpenRouter Free' }).check();
     
     // Click Cancel
     await page.getByRole('button', { name: 'Cancel' }).click();
@@ -154,7 +148,7 @@ test.describe('Assistant Configuration', () => {
     // Add a new assistant first (so we don't remove defaults)
     await page.getByTestId('add-assistant-button').click();
     await page.waitForTimeout(300);
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Add assistant', exact: true }).click();
     
     // Wait for modal to close and state to update
     await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -220,7 +214,7 @@ test.describe('Assistant Configuration', () => {
     await page.locator('select[name="tone"]').selectOption('Confident');
     
     // Save
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Add assistant', exact: true }).click();
     
     // Wait for modal to close
     await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -288,7 +282,7 @@ test.describe('Assistant Configuration', () => {
     await expect(languageLevelSelect).toHaveValue('intermediate');
     
     // Save
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Add assistant', exact: true }).click();
     
     // Verify translation tag appears in summary
     const lastCard = page.locator('[data-testid^="assistant-card-"]').last();
@@ -301,7 +295,7 @@ test.describe('Assistant Configuration', () => {
     await page.getByTestId('add-assistant-button').click();
     await page.locator('select[name="aiRoleId"]').selectOption('email_assistant');
     await page.locator('input[name="improve"]').check();
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Add assistant', exact: true }).click();
     
     // Wait for save
     await page.waitForTimeout(500);
@@ -330,9 +324,9 @@ test.describe('Assistant Configuration', () => {
 
     await page.getByTestId('add-assistant-button').click();
     await page.locator('select[name="aiRoleId"]').selectOption('email_assistant');
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Add assistant', exact: true }).click();
     await expect(page.locator('[data-testid^="assistant-card-"]')).toHaveCount(4);
-    await expect(page.getByRole('heading', { name: 'Professional Email Assistant' })).toBeVisible();
+    await expect(page.getByText('Professional Email Assistant', { exact: true })).toBeVisible();
 
     await page.getByTestId('workflow-tab-formal-email').click();
     await page.getByTestId('workflow-tab-quick-fix').click();
@@ -340,6 +334,6 @@ test.describe('Assistant Configuration', () => {
 
     await page.reload();
     await expect(page.locator('[data-testid^="assistant-card-"]')).toHaveCount(4);
-    await expect(page.getByRole('heading', { name: 'Professional Email Assistant' })).toBeVisible();
+    await expect(page.getByText('Professional Email Assistant', { exact: true })).toBeVisible();
   });
 });

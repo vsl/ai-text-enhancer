@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { WorkflowProvider, useWorkflow } from '@/context/WorkflowContext';
 import { InfoTooltip } from '@/components/features/InfoTooltip';
 import { ConfirmationModal } from '@/components/features/ConfirmationModal';
@@ -8,11 +8,14 @@ import { CreateWorkflowModal } from '@/components/features/CreateWorkflowModal';
 import { ConfigEditorModal } from '@/components/features/ConfigEditorModal';
 import { CharacterCounter } from '@/components/features/CharacterCounter';
 import { AssistantCard } from '@/components/features/AssistantCard';
-import { AiConfig } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { AiConfig, type Result } from '@/lib/types';
 import { orderConfigsForDisplay } from '@/lib/result-order';
 import { TOOLTIP_TEXTS, DEFAULT_OPTIONS, DEFAULT_WORKFLOW_NAMES, AVAILABLE_MODELS } from '@/lib/constants';
 import { useAuth } from '@/context/AuthContext';
-import { Plus, Sparkles } from 'lucide-react';
+import { Plus, SlidersHorizontal, Sparkles } from 'lucide-react';
+
+type Editor = { mode: 'add' | 'edit'; config: AiConfig } | { mode: 'bulk' };
 
 /**
  * Main application page component
@@ -33,6 +36,8 @@ function TextAIAssistantsContent() {
     handleLoadWorkflow,
     handleDeleteWorkflow,
     handleSaveConfig,
+    handleAddAssistants,
+    handleEditAllAssistants,
     handleRemoveConfig,
     handleToggleAssistant,
     handleCopyConfig,
@@ -56,53 +61,60 @@ function TextAIAssistantsContent() {
     ? 'Clean up and improve everyday text'
     : selectedWorkflow === 'Formal Email'
       ? 'Create polished email responses'
-      : 'Reusable AI workflow';
+      : 'Compare versions of your text across AI models';
+
+  const remainingSlots = Math.max(0, tierLimits.maxBatchSize - configs.length);
+  const enabledCount = configs.filter(config => config.enabled).length;
 
   // Local UI state
   const [isInputHighlighted, setIsInputHighlighted] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [workflowToDelete, setWorkflowToDelete] = useState<string | null>(null);
-  const [isEditorModalOpen, setIsEditorModalOpen] = useState(false);
-  const [configToEdit, setConfigToEdit] = useState<AiConfig | null>(null);
-  const [editorMode, setEditorMode] = useState<'add' | 'edit'>('add');
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const editorOpener = useRef<HTMLElement | null>(null);
+  const editAllButton = useRef<HTMLButtonElement>(null);
   const [isCreateWorkflowModalOpen, setIsCreateWorkflowModalOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [pickedResult, setPickedResult] = useState<Result | null>(null);
 
   // Modal handlers
-  const handleOpenAddModal = () => {
-    // Check batch limit before opening modal
-    if (configs.length >= tierLimits.maxBatchSize) {
-      return; // Button should be disabled, but extra safety check
-    }
-
-    const newConfiguration: AiConfig = {
-      id: Date.now(),
-      model: AVAILABLE_MODELS[0],
-      aiRoleId: 'editor',
-      options: { ...DEFAULT_OPTIONS },
-      enabled: true,
-    };
-    setEditorMode('add');
-    setConfigToEdit(newConfiguration);
-    setIsEditorModalOpen(true);
+  const rememberEditorOpener = (cardId?: number) => {
+    const active = document.activeElement;
+    editorOpener.current = cardId !== undefined && !(active instanceof HTMLButtonElement)
+      ? document.getElementById(`assistant-menu-${cardId}`)
+      : active instanceof HTMLElement ? active : null;
   };
 
-  // Check if batch limit reached
-  const isBatchLimitReached = configs.length >= tierLimits.maxBatchSize;
+  const restoreEditorFocus = () => {
+    const opener = editorOpener.current;
+    if (opener?.isConnected && !opener.matches(':disabled')) opener.focus();
+    else editAllButton.current?.focus();
+  };
+
+  const handleOpenAddModal = (source?: AiConfig) => {
+    if (remainingSlots === 0) return;
+    rememberEditorOpener(source?.id);
+    const template = source ?? configs[0];
+    const models = AVAILABLE_MODELS.filter(model => tierLimits.availableModels.includes(model));
+    const nextModel = models.find(model => !configs.some(config => config.model === model));
+    setEditor({ mode: 'add', config: {
+      id: 0,
+      model: nextModel ?? models[0],
+      aiRoleId: template?.aiRoleId ?? 'editor',
+      options: { ...(template?.options ?? DEFAULT_OPTIONS) },
+      enabled: true,
+    } });
+  };
 
   const handleOpenEditModal = (id: number) => {
     const config = configs.find((c) => c.id === id);
     if (config) {
-      setEditorMode('edit');
-      setConfigToEdit(config);
-      setIsEditorModalOpen(true);
+      rememberEditorOpener(id);
+      setEditor({ mode: 'edit', config });
     }
   };
 
-  const handleCloseEditorModal = () => {
-    setIsEditorModalOpen(false);
-    setConfigToEdit(null);
-  };
+  useEffect(() => { setEditor(null); }, [selectedWorkflow]);
 
   const handleConfirmDeleteWorkflow = () => {
     if (workflowToDelete) {
@@ -125,6 +137,7 @@ function TextAIAssistantsContent() {
   // Improve this version feature
   const handleImproveThisVersion = (text: string) => {
     setInputText(text);
+    document.getElementById('inputText')?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: 'smooth' });
     setIsInputHighlighted(true);
     setTimeout(() => {
@@ -137,6 +150,7 @@ function TextAIAssistantsContent() {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Cmd+Enter or Ctrl+Enter to enhance text
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        if (isGenerating || editor || isCreateWorkflowModalOpen || isDeleteModalOpen) return;
         e.preventDefault();
         if (
           inputText.trim() &&
@@ -151,7 +165,13 @@ function TextAIAssistantsContent() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [inputText, contextText, configs, tierLimits, handleGenerate]);
+  }, [inputText, contextText, configs, tierLimits, handleGenerate, isGenerating, editor, isCreateWorkflowModalOpen, isDeleteModalOpen]);
+
+  const editorControls = {
+    isOpen: true,
+    onClose: () => setEditor(null),
+    onRestoreFocus: restoreEditorFocus,
+  };
 
   return (
     <div className="content-grid flex flex-col flex-grow py-10 md:py-12">
@@ -162,14 +182,14 @@ function TextAIAssistantsContent() {
         onConfirm={handleConfirmDeleteWorkflow}
         workflowName={workflowToDelete || ''}
       />
-      {configToEdit && (
-        <ConfigEditorModal
-          isOpen={isEditorModalOpen}
-          onClose={handleCloseEditorModal}
-          onSave={handleSaveConfig}
-          configData={configToEdit}
-          mode={editorMode}
-        />
+      {editor?.mode === 'add' && (
+        <ConfigEditorModal {...editorControls} mode="add" configData={editor.config} remainingSlots={remainingSlots} onAdd={handleAddAssistants} />
+      )}
+      {editor?.mode === 'edit' && (
+        <ConfigEditorModal {...editorControls} mode="edit" configData={editor.config} onSave={handleSaveConfig} />
+      )}
+      {editor?.mode === 'bulk' && (
+        <ConfigEditorModal {...editorControls} mode="bulk" configs={configs} onApply={handleEditAllAssistants} />
       )}
       <CreateWorkflowModal
         isOpen={isCreateWorkflowModalOpen}
@@ -177,7 +197,7 @@ function TextAIAssistantsContent() {
         onCreate={handleCreateWorkflow}
         existingWorkflowNames={workflows.map((w) => w.name)}
       />
-      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight md:text-[30px]">{selectedWorkflow || 'AI Text Enhancer'}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{workflowSubtitle}</p>
@@ -279,24 +299,23 @@ function TextAIAssistantsContent() {
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary p-3 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                 title="Process text with the current assistants"
               >
-                <Sparkles className="size-4" aria-hidden="true" /> Enhance text
+                <Sparkles className="size-4" aria-hidden="true" />
+                {enabledCount > 1 ? `Generate ${enabledCount} versions` : 'Enhance text'}
               </button>
-              <p className="mt-2 text-center text-xs text-tertiary">
+              {configs.length > 0 && enabledCount === 0 ? (
+                <p className="text-center text-xs text-muted-foreground">Enable an assistant to generate a version.</p>
+              ) : <p className="mt-2 text-center text-xs text-tertiary">
                 Press <kbd className="rounded border border-border bg-surface px-1 py-0.5">⌘</kbd> + <kbd className="rounded border border-border bg-surface px-1 py-0.5">Enter</kbd> to enhance
-              </p>
+              </p>}
             </>
           )}
         </aside>
 
         {/* Right Column - Workflows & Results */}
-        <section
-          className="min-w-0 w-full"
-          aria-live="polite"
-          aria-atomic="true"
-        >
+        <section className="min-w-0 w-full">
           {/* Workflow Tabs */}
           <ul
-            className="mb-6 flex list-none items-center gap-2 overflow-x-auto pb-1"
+            className="mb-6 flex list-none items-center gap-2 overflow-x-auto border-b border-border pb-3"
             role="tablist"
             aria-label="AI Workflows"
           >
@@ -360,10 +379,50 @@ function TextAIAssistantsContent() {
             aria-labelledby={`tab-${selectedWorkflow.toLowerCase().replace(/\s+/g, '-')}`}
             id={`panel-${selectedWorkflow.toLowerCase().replace(/\s+/g, '-')}`}
           >
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+              <div>
+                <h2 className="text-lg font-semibold tracking-tight">Assistants</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground" role="status">
+                  {enabledCount} of {configs.length} enabled
+                  {remainingSlots === 0 && ` · Maximum of ${tierLimits.maxBatchSize} assistants reached`}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  ref={editAllButton}
+                  variant="outline"
+                  data-testid="edit-all-assistants"
+                  disabled={configs.length === 0}
+                  onClick={() => {
+                    rememberEditorOpener();
+                    setEditor({ mode: 'bulk' });
+                  }}
+                >
+                  <SlidersHorizontal aria-hidden="true" /> Edit all
+                </Button>
+                <Button
+                  data-testid="add-assistant-button"
+                  variant="outline"
+                  className="border-violet-border bg-violet-surface hover:bg-violet-surface/70"
+                  disabled={remainingSlots === 0}
+                  onClick={() => handleOpenAddModal()}
+                  title={remainingSlots === 0 ? `Maximum of ${tierLimits.maxBatchSize} assistants reached` : 'Choose models for a shared configuration'}
+                >
+                  <Plus aria-hidden="true" /> Add assistants
+                </Button>
+              </div>
+            </div>
+            {configs.length === 0 && (
+              <p className="rounded-xl border border-dashed border-border-strong p-5 text-sm text-muted-foreground">
+                Add assistants to choose which models will generate your versions.
+              </p>
+            )}
             {hasResults && (
-              <div className="mb-4 flex items-center gap-2">
-                <h2 className="text-base font-semibold">Results</h2>
-                {selection?.status === 'success' && <span className="rounded-full bg-surface-hover px-2.5 py-1 text-xs text-tertiary">Evaluated by Jev</span>}
+              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 className="text-base font-semibold">Compare versions</h2>
+                {selection?.status === 'unavailable' && (
+                  <span className="text-xs text-muted-foreground">Jev’s recommendation is unavailable for this run.</span>
+                )}
               </div>
             )}
             <ul className={`grid list-none gap-4 ${hasResults ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'}`} aria-label="Current AI Assistants">
@@ -374,56 +433,19 @@ function TextAIAssistantsContent() {
                   result={results.get(config.id)}
                   onToggle={handleToggleAssistant}
                   onEdit={handleOpenEditModal}
+                  onAddModels={handleOpenAddModal}
+                  canDuplicate={remainingSlots > 0}
                   onCopy={handleCopyConfig}
                   onRemove={handleRemoveConfig}
                   onCopyResult={copyToClipboard}
                   onImproveVersion={handleImproveThisVersion}
                   copiedId={copiedId}
+                  picked={pickedResult !== null && pickedResult === results.get(config.id)}
+                  onPick={setPickedResult}
                   jevSelection={selection?.status === 'success' ? selection : undefined}
                   featured={featuredResultId === config.id.toString()}
                 />
               ))}
-
-              {/* Add Assistant Card */}
-              <li>
-                <div className="relative">
-                  <button
-                    data-testid="add-assistant-button"
-                    className={`flex min-h-[154px] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed bg-transparent p-5 text-sm text-muted-foreground transition-colors ${
-                      isBatchLimitReached
-                        ? 'border-muted cursor-not-allowed opacity-50'
-                        : 'border-border-strong hover:border-primary hover:bg-surface-hover hover:text-foreground'
-                    }`}
-                    onClick={handleOpenAddModal}
-                    disabled={isBatchLimitReached}
-                    title={
-                      isBatchLimitReached
-                        ? `Maximum of ${tierLimits.maxBatchSize} assistants reached`
-                        : 'Add a new AI assistant'
-                    }
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="32"
-                      height="32"
-                      fill="currentColor"
-                      viewBox="0 0 16 16"
-                      aria-hidden="true"
-                      className="transition-transform hover:scale-110"
-                    >
-                      <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z" />
-                    </svg>
-                    <span>Add assistant</span>
-                  </button>
-                  {isBatchLimitReached && (
-                    <div className="absolute -bottom-6 left-0 right-0 text-center">
-                      <p className="text-xs text-destructive">
-                        Maximum of {tierLimits.maxBatchSize} assistants reached
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </li>
             </ul>
           </div>
         </section>

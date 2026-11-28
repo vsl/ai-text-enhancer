@@ -118,8 +118,8 @@ export function CreateWorkflowModal({
           <DialogTitle id="create-modal-title" className="text-xl font-semibold">
             Create New Workflow
           </DialogTitle>
-          <DialogDescription id="create-modal-description" className="sr-only">
-            Enter a unique name for your new workflow configuration
+          <DialogDescription id="create-modal-description" className="text-sm leading-6 text-muted-foreground">
+            Start with three models using the same writing settings. You can edit them together or individually.
           </DialogDescription>
         </DialogHeader>
         

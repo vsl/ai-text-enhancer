@@ -9,12 +9,7 @@ const mockFunctions = {
 jest.mock('../../src/context/AuthContext', () => ({
   useAuth: () => ({
     profile: null,
-    tierLimits: {
-      maxTextLength: 500,
-      maxContextLength: 800,
-      maxBatchSize: 3,
-      availableModels: ['open-router-free', 'open-router-free'],
-    },
+    tierLimits: jest.requireActual('../../src/lib/constants').TIER_LIMITS.free,
     getAuthToken: mockFunctions.mockGetAuthToken,
     resetSession: mockFunctions.mockResetSession,
     updateTokenBalance: mockFunctions.mockUpdateTokenBalance,
@@ -54,6 +49,13 @@ describe('WorkflowContext', () => {
       expect(result.current.configs.length).toBeGreaterThan(0);
     });
 
+    it('restores a saved one-assistant workflow without reseeding it', () => {
+      const saved = [{ name: 'Quick Fix', configs: [{ ...DEFAULT_WORKFLOWS[0].configs[1], enabled: false }] }];
+      localStorage.setItem('aiTextEnhancerWorkflows', JSON.stringify(saved));
+      const { result } = renderHook(() => useWorkflow(), { wrapper });
+      expect(result.current.configs).toEqual(saved[0].configs);
+    });
+
     it('should throw error when used outside provider', () => {
       // Suppress console.error for this test
       const consoleError = jest.spyOn(console, 'error').mockImplementation();
@@ -89,7 +91,7 @@ describe('WorkflowContext', () => {
         expect(result.current.selectedWorkflow).toBe('Test Workflow');
         const newWorkflow = result.current.workflows.find(w => w.name === 'Test Workflow');
         expect(newWorkflow).toBeDefined();
-        expect(newWorkflow?.configs).toHaveLength(1);
+        expect(newWorkflow?.configs).toHaveLength(3);
       });
 
       it('should initialize new workflow with default config', () => {
@@ -99,10 +101,12 @@ describe('WorkflowContext', () => {
           result.current.handleCreateWorkflow('New Workflow');
         });
 
-        const newWorkflow = result.current.workflows.find(w => w.name === 'New Workflow');
-        expect(newWorkflow?.configs[0].model).toBe(AVAILABLE_MODELS[0]);
-        expect(newWorkflow?.configs[0].aiRoleId).toBe('editor');
-        expect(newWorkflow?.configs[0].enabled).toBe(true);
+        const configs = result.current.configs;
+        expect(configs.map(config => config.model)).toEqual(DEFAULT_WORKFLOWS[0].configs.map(config => config.model));
+        expect(new Set(configs.map(config => config.id)).size).toBe(3);
+        for (const config of configs) {
+          expect(config).toMatchObject({ aiRoleId: 'editor', enabled: true, options: DEFAULT_OPTIONS });
+        }
       });
 
       it('should automatically select newly created workflow', () => {
@@ -227,6 +231,58 @@ describe('WorkflowContext', () => {
   });
 
   describe('Config management', () => {
+    it('appends one independent assistant per selected model and persists the group together', () => {
+      const { result, unmount } = renderHook(() => useWorkflow(), { wrapper });
+      const original = result.current.configs;
+      const models = [AVAILABLE_MODELS[3], AVAILABLE_MODELS[4]];
+      const settings = { aiRoleId: 'email_assistant' as const, options: { ...DEFAULT_OPTIONS, tone: 'Polite' as const } };
+      act(() => {
+        expect(result.current.handleAddAssistants(models, settings)).toBe(true);
+        expect(result.current.handleAddAssistants(models, settings)).toBe(false);
+        expect(result.current.handleAddAssistants([AVAILABLE_MODELS[0]], settings)).toBe(true);
+      });
+
+      const configs = result.current.configs;
+      expect(configs.slice(0, 3)).toEqual(original);
+      expect(configs.slice(3).map(config => config.model)).toEqual([...models, AVAILABLE_MODELS[0]]);
+      expect(new Set(configs.map(config => config.id)).size).toBe(6);
+      for (const config of configs.slice(3)) expect(config).toMatchObject({ ...settings, enabled: true });
+      const persisted = result.current.workflows[0].configs;
+      expect(persisted[3].options).not.toBe(persisted[4].options);
+      expect(result.current.workflows[1]).toEqual(DEFAULT_WORKFLOWS[1]);
+      unmount();
+      expect(renderHook(() => useWorkflow(), { wrapper }).result.current.configs).toEqual(configs);
+    });
+
+    it('rejects an empty selection, duplicate selections or an unavailable model as a group', () => {
+      const { result } = renderHook(() => useWorkflow(), { wrapper });
+      const [template] = result.current.configs;
+      act(() => {
+        expect(result.current.handleAddAssistants([], template)).toBe(false);
+        expect(result.current.handleAddAssistants([template.model, template.model], template)).toBe(false);
+        expect(result.current.handleAddAssistants([template.model, 'retired-model'], template)).toBe(false);
+      });
+      expect(result.current.configs).toEqual(DEFAULT_WORKFLOWS[0].configs);
+    });
+
+    it('updates only the requested settings across all assistants in the active workflow', () => {
+      const { result } = renderHook(() => useWorkflow(), { wrapper });
+      act(() => result.current.handleToggleAssistant(2));
+      const initial = result.current.configs;
+      act(() => result.current.handleEditAllAssistants({
+        aiRoleId: 'email_assistant', options: { lengthen: true, avoidCommonAiSymbols: false, translateTo: 'pt' },
+      }));
+      const expected = initial.map(config => ({
+        ...config,
+        aiRoleId: 'email_assistant',
+        options: { ...config.options, lengthen: true, shorten: false, avoidCommonAiSymbols: false, translateTo: 'pt' },
+      }));
+      expect(result.current.configs).toEqual(expected);
+      const saved = JSON.parse(localStorage.getItem('aiTextEnhancerWorkflows')!);
+      expect(saved[0].configs).toEqual(expected);
+      expect(saved[1]).toEqual(DEFAULT_WORKFLOWS[1]);
+    });
+
     describe('handleSaveConfig', () => {
       it('should add a new config', () => {
         const { result } = renderHook(() => useWorkflow(), { wrapper });
@@ -553,6 +609,56 @@ describe('WorkflowContext', () => {
 
       act(() => result.current.handleToggleAssistant(1));
       expect(result.current.selection).toBeUndefined();
+      expect(result.current.results.size).toBe(0);
+    });
+
+    it('discards a late result after switching workflows without interrupting the next comparison', async () => {
+      let finishOld!: (response: unknown) => void;
+      let finishNew!: (response: unknown) => void;
+      const readOld = jest.fn(() => new Promise(resolve => { finishOld = resolve; }));
+      const readNew = jest.fn(() => new Promise(resolve => { finishNew = resolve; }));
+      (global.fetch as jest.Mock)
+        .mockResolvedValueOnce({ ok: true, json: readOld })
+        .mockResolvedValueOnce({ ok: true, json: readNew });
+      const { result } = renderHook(() => useWorkflow(), { wrapper });
+      act(() => result.current.setInputText('Compare this'));
+      let oldRun!: Promise<void>;
+      act(() => { oldRun = result.current.handleGenerate(); });
+      await waitFor(() => expect(readOld).toHaveBeenCalled());
+
+      act(() => result.current.handleLoadWorkflow('Formal Email'));
+      expect(result.current.results.size).toBe(0);
+      let newRun!: Promise<void>;
+      act(() => { newRun = result.current.handleGenerate(); });
+      await waitFor(() => expect(readNew).toHaveBeenCalled());
+      await act(async () => {
+        finishOld({ results: [{ id: '1', status: 'success', enhancedText: 'Old' }] });
+        await oldRun;
+      });
+      expect(result.current.isGenerating).toBe(true);
+      expect(result.current.results.get(1)?.isLoading).toBe(true);
+      await act(async () => {
+        finishNew({ results: [{ id: '1', status: 'success', enhancedText: 'New' }] });
+        await newRun;
+      });
+      expect(result.current.results.get(1)?.text).toBe('New');
+    });
+
+    it('invalidates displayed results when another tab changes the active setup', async () => {
+      (global.fetch as jest.Mock).mockResolvedValue({
+        ok: true,
+        json: async () => ({ results: [{ id: '1', status: 'success', enhancedText: 'Previous result' }] }),
+      });
+      const { result } = renderHook(() => useWorkflow(), { wrapper });
+      act(() => result.current.setInputText('Compare this'));
+      await act(async () => result.current.handleGenerate());
+      expect(result.current.results.get(1)?.text).toBe('Previous result');
+      act(() => window.dispatchEvent(new StorageEvent('storage', {
+        key: 'aiTextEnhancerWorkflows',
+        newValue: JSON.stringify([{ name: 'Quick Fix', configs: [DEFAULT_WORKFLOWS[1].configs[0]] }]),
+      })));
+      expect(result.current.configs[0].aiRoleId).toBe('email_assistant');
+      expect(result.current.results.size).toBe(0);
     });
 
     it('replaces the anonymous session after a 401', async () => {

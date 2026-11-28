@@ -52,6 +52,11 @@ test.describe('Workflow Management', () => {
     
     // Verify it's the active tab
     await expect(page.getByTestId(newWorkflowTabId)).toHaveAttribute('aria-selected', 'true');
+    const panel = page.getByRole('tabpanel');
+    await expect(panel.locator('[data-testid^="assistant-card-"]')).toHaveCount(3);
+    await expect(panel.getByText('Shared settings', { exact: true })).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: 'Edit assistant configuration' })).toHaveCount(3);
+    await expect(page.getByRole('button', { name: 'Generate 3 versions' })).toBeVisible();
   });
 
   test('should validate workflow name is not empty', async ({ page }) => {

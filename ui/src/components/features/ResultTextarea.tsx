@@ -16,10 +16,14 @@ function useAutoResizeTextarea(value: string) {
 
   React.useEffect(() => {
     const el = ref.current;
-    if (el) {
-      el.style.height = "auto"; // Reset height
-      el.style.height = `${el.scrollHeight}px`; // Set to content height
-    }
+    if (!el) return;
+    const resize = () => {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    resize();
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
   }, [value]);
 
   return ref;
@@ -42,7 +46,7 @@ export function ResultTextarea({
       value={value}
       onChange={onChange}
       readOnly={isReadOnly}
-      className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-[inherit] text-sm leading-7 text-muted-foreground focus:outline-none"
+      className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-[inherit] text-sm leading-7 text-foreground"
       {...props}
     />
   );
