@@ -43,7 +43,7 @@ describe('Roles Configuration', () => {
 
     it.each<[string, string[]]>([
       ['editor', ['meticulous professional editor', 'Correct grammar', 'Make proportionate edits', 'Quality standard:']],
-      ['email_assistant', ['expert email writer', 'Always include a specific "Subject:" line', 'reference context', 'Quality standard:']],
+      ['email_assistant', ['expert email writer', 'Always include a specific subject line', 'reference context', 'Quality standard:']],
     ])('should define distinct expertise and quality criteria for %s', (roleId, expectedPhrases) => {
       const role = getRoleById(roleId);
       expect(role).not.toBeNull();
