@@ -1,13 +1,29 @@
 'use client';
 
-import React, { createContext, useContext, useState, useRef, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useRef, useCallback, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { AiConfig, Workflow, Result } from '@/lib/types';
-import { DEFAULT_WORKFLOWS, DEFAULT_OPTIONS, AVAILABLE_MODELS, AUTH_ERROR_MESSAGES, normalizeAiConfig } from '@/lib/constants';
+import { AiConfig, AssistantSettingsPatch, Workflow, Result } from '@/lib/types';
+import { DEFAULT_WORKFLOWS, DEFAULT_OPTIONS, AUTH_ERROR_MESSAGES, normalizeAiConfig } from '@/lib/constants';
 import { API_BASE_URL } from '@/lib/runtime-config';
 import { getErrorMessage } from '@/lib/utils';
 import { useAuth } from './AuthContext';
 import type { BatchRequest, BatchResponse, BatchSelection } from '../../../backend/src/types/api.types';
+
+type AssistantSettings = Pick<AiConfig, 'aiRoleId' | 'options'>;
+
+function createAssistants(models: string[], settings: AssistantSettings, firstId: number): AiConfig[] {
+  return models.map((model, index) => ({
+    id: firstId + index,
+    model,
+    aiRoleId: settings.aiRoleId,
+    options: { ...settings.options },
+    enabled: true,
+  }));
+}
+
+function nextAssistantId(configs: AiConfig[]) {
+  return configs.reduce((nextId, config) => Math.max(nextId, config.id + 1), 1);
+}
 
 /**
  * WorkflowContext interface defining the shape of the context
@@ -30,6 +46,8 @@ interface WorkflowContextType {
 
   // Config management
   handleSaveConfig: (config: AiConfig) => void;
+  handleAddAssistants: (models: string[], settings: AssistantSettings) => boolean;
+  handleEditAllAssistants: (patch: AssistantSettingsPatch) => void;
   handleRemoveConfig: (id: number) => void;
   handleToggleAssistant: (id: number) => void;
   handleCopyConfig: (id: number) => void;
@@ -49,7 +67,7 @@ const WorkflowContext = createContext<WorkflowContextType | undefined>(undefined
  * WorkflowProvider component
  */
 export function WorkflowProvider({ children }: { children: React.ReactNode }) {
-  const { getAuthToken, updateTokenBalance, resetSession } = useAuth();
+  const { getAuthToken, updateTokenBalance, resetSession, tierLimits } = useAuth();
 
   // Persistent state using localStorage
   const [workflows, setWorkflows] = useLocalStorage<Workflow[]>(
@@ -61,7 +79,9 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
     DEFAULT_WORKFLOWS[0].name
   );
 
-  const configs = workflows.find(workflow => workflow.name === selectedWorkflow)?.configs.map(normalizeAiConfig) ?? [];
+  const activeWorkflow = workflows.find(workflow => workflow.name === selectedWorkflow);
+  const configs = useMemo(() => activeWorkflow?.configs.map(normalizeAiConfig) ?? [], [activeWorkflow]);
+  const comparisonSetup = useMemo(() => JSON.stringify([selectedWorkflow, configs]), [selectedWorkflow, configs]);
 
   // Local state
   const [results, setResults] = useState<Map<number, Result>>(new Map());
@@ -73,14 +93,29 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
   // Ref for AbortController
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const updateConfigs = useCallback((update: (current: AiConfig[]) => AiConfig[]) => {
-    if (!selectedWorkflow) return;
+  // Results belong to one workflow and setup, including edits made in another tab.
+  useLayoutEffect(() => {
+    setIsGenerating(false);
+    setResults(previous => previous.size ? new Map() : previous);
+    setSelection(undefined);
+    return () => {
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+    };
+  }, [comparisonSetup]);
 
+  const updateConfigs = useCallback((update: (current: AiConfig[]) => AiConfig[] | null) => {
+    let applied = false;
     setWorkflows(prevWorkflows => {
-      return prevWorkflows.map(workflow => workflow.name === selectedWorkflow
-        ? { ...workflow, configs: update(workflow.configs.map(normalizeAiConfig)) }
-        : workflow);
+      return prevWorkflows.map(workflow => {
+        if (workflow.name !== selectedWorkflow) return workflow;
+        const updated = update(workflow.configs.map(normalizeAiConfig));
+        if (!updated) return workflow;
+        applied = true;
+        return { ...workflow, configs: updated };
+      });
     });
+    return applied;
   }, [selectedWorkflow, setWorkflows]);
 
   useEffect(() => {
@@ -93,27 +128,21 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
    * Create a new workflow
    */
   const handleCreateWorkflow = useCallback((newWorkflowName: string) => {
-    const newConfig: AiConfig = {
-      id: Date.now(),
-      model: AVAILABLE_MODELS[0],
+    const models = DEFAULT_WORKFLOWS[0].configs.map(config => config.model);
+    const configs = createAssistants(models, {
       aiRoleId: 'editor',
-      options: { ...DEFAULT_OPTIONS },
-      enabled: true,
-    };
-    const newWorkflow: Workflow = { name: newWorkflowName, configs: [newConfig] };
+      options: DEFAULT_OPTIONS,
+    }, 1);
+    const newWorkflow: Workflow = { name: newWorkflowName, configs };
 
     setWorkflows(current => [...current, newWorkflow]);
     setSelectedWorkflow(newWorkflow.name);
-    setResults(new Map());
-    setSelection(undefined);
   }, [setWorkflows, setSelectedWorkflow]);
 
   /**
    * Load a workflow by name
    */
   const handleLoadWorkflow = useCallback((name: string) => {
-    setResults(new Map());
-    setSelection(undefined);
     const workflowToLoad = workflows.find(w => w.name === name) || workflows[0];
     if (workflowToLoad) {
       setSelectedWorkflow(workflowToLoad.name);
@@ -136,27 +165,46 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
         setSelectedWorkflow('');
       }
     }
-    setResults(new Map());
-    setSelection(undefined);
   }, [workflows, selectedWorkflow, setWorkflows, setSelectedWorkflow]);
 
   /**
    * Save or update a config
    */
   const handleSaveConfig = useCallback((updatedConfig: AiConfig) => {
-    setSelection(undefined);
     updateConfigs(current => {
       const existingIndex = current.findIndex(config => config.id === updatedConfig.id);
-      if (existingIndex < 0) return [...current, updatedConfig];
+      if (existingIndex < 0) {
+        return current.length < tierLimits.maxBatchSize ? [...current, updatedConfig] : null;
+      }
       return current.map((config, index) => index === existingIndex ? updatedConfig : config);
     });
+  }, [updateConfigs, tierLimits.maxBatchSize]);
+
+  const handleAddAssistants = useCallback((models: string[], settings: AssistantSettings) => {
+    if (!models.length || new Set(models).size !== models.length ||
+      models.some(model => !tierLimits.availableModels.includes(model))) return false;
+
+    return updateConfigs(current => {
+      if (current.length + models.length > tierLimits.maxBatchSize) return null;
+      return [...current, ...createAssistants(models, settings, nextAssistantId(current))];
+    });
+  }, [updateConfigs, tierLimits]);
+
+  const handleEditAllAssistants = useCallback((patch: AssistantSettingsPatch) => {
+    if (!patch.aiRoleId && !Object.keys(patch.options ?? {}).length) return;
+    updateConfigs(current => current.map(config => {
+      const options = Object.assign({}, config.options, patch.options);
+      if (patch.options?.shorten) options.lengthen = false;
+      else if (patch.options?.lengthen) options.shorten = false;
+
+      return { ...config, aiRoleId: patch.aiRoleId ?? config.aiRoleId, options };
+    }));
   }, [updateConfigs]);
 
   /**
    * Remove a config
    */
   const handleRemoveConfig = useCallback((id: number) => {
-    setSelection(undefined);
     updateConfigs(current => current.filter(config => config.id !== id));
   }, [updateConfigs]);
 
@@ -164,7 +212,6 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
    * Toggle assistant enabled/disabled
    */
   const handleToggleAssistant = useCallback((id: number) => {
-    setSelection(undefined);
     updateConfigs(current => current.map(config => config.id === id
       ? { ...config, enabled: !config.enabled }
       : config));
@@ -174,17 +221,16 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
    * Copy a config
    */
   const handleCopyConfig = useCallback((id: number) => {
-    setSelection(undefined);
     updateConfigs(current => {
       const originalIndex = current.findIndex(config => config.id === id);
-      if (originalIndex < 0) return current;
+      if (originalIndex < 0 || current.length >= tierLimits.maxBatchSize) return null;
       const configToCopy = current[originalIndex];
-      const newConfig = { ...configToCopy, id: Date.now(), enabled: true, options: { ...configToCopy.options } };
+      const newConfig = { ...configToCopy, id: nextAssistantId(current), enabled: true, options: { ...configToCopy.options } };
       const updated = [...current];
       updated.splice(originalIndex + 1, 0, newConfig);
       return updated;
     });
-  }, [updateConfigs]);
+  }, [updateConfigs, tierLimits.maxBatchSize]);
 
   /**
    * Generate enhanced text with API integration
@@ -194,7 +240,7 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
     const enabledConfigs = configs.filter(c => c.enabled);
     
     // Validate inputs
-    if (!inputText.trim() || enabledConfigs.length === 0) return;
+    if (abortControllerRef.current || !inputText.trim() || enabledConfigs.length === 0) return;
 
     // Create new abort controller
     const controller = new AbortController();
@@ -239,6 +285,7 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
     try {
       // Get auth token
       const token = await getAuthToken();
+      controller.signal.throwIfAborted();
 
       // Make API request
       const headers: HeadersInit = {
@@ -254,7 +301,7 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
       });
 
       // Check if request was aborted
-      if (controller.signal.aborted) return;
+      controller.signal.throwIfAborted();
 
       // Check if response is ok
       if (!response.ok) {
@@ -273,6 +320,7 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
 
       // Parse response
       const responseData = await response.json() as BatchResponse;
+      controller.signal.throwIfAborted();
       setSelection(responseData.selection);
 
       // Calculate total tokens used from all successful results BEFORE updating state
@@ -315,6 +363,7 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
       }
 
     } catch (error: unknown) {
+      if (abortControllerRef.current !== controller) return;
       const caughtError = error instanceof Error ? error : new Error('Unknown error');
       if (caughtError.name === 'AbortError') {
         console.log('Request cancelled by user.');
@@ -351,8 +400,8 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
       // Clear abort controller and reset generating state
       if (abortControllerRef.current === controller) {
         abortControllerRef.current = null;
+        setIsGenerating(false);
       }
-      setIsGenerating(false);
     }
   }, [configs, inputText, contextText, getAuthToken, updateTokenBalance, resetSession]);
 
@@ -378,6 +427,8 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
     handleLoadWorkflow,
     handleDeleteWorkflow,
     handleSaveConfig,
+    handleAddAssistants,
+    handleEditAllAssistants,
     handleRemoveConfig,
     handleToggleAssistant,
     handleCopyConfig,
@@ -386,15 +437,6 @@ export function WorkflowProvider({ children }: { children: React.ReactNode }) {
     handleGenerate,
     handleCancel,
   };
-
-  // Cleanup on unmount - abort any pending requests
-  useEffect(() => {
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
-  }, []);
 
   return (
     <WorkflowContext.Provider value={value}>

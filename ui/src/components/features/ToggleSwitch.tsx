@@ -1,31 +1,32 @@
 "use client";
 
 import * as React from "react";
-import { Switch } from "@/components/ui/switch";
 
 interface ToggleSwitchProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   id: string;
+  assistantName?: string;
 }
 
-export function ToggleSwitch({ checked, onChange, id }: ToggleSwitchProps) {
+export function ToggleSwitch({ checked, onChange, id, assistantName = "assistant" }: ToggleSwitchProps) {
   return (
     <label
       htmlFor={id}
       className="relative inline-block h-5 w-9 flex-shrink-0 m-0 cursor-pointer"
-      title={checked ? "Disable Assistant" : "Enable Assistant"}
+      title={`${checked ? "Disable" : "Enable"} ${assistantName}`}
     >
       <input
         type="checkbox"
         id={id}
+        aria-label={`Include ${assistantName} in generation`}
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="opacity-0 w-0 h-0 peer"
+        className="peer absolute inset-0 z-10 m-0 size-full cursor-pointer opacity-0"
       />
       <span
         className={`
-          absolute inset-0 cursor-pointer rounded-full
+          pointer-events-none absolute inset-0 rounded-full
           transition-colors duration-200
           ${checked ? "bg-primary" : "bg-muted"}
           peer-focus-visible:outline-2 peer-focus-visible:outline-primary peer-focus-visible:outline-offset-2

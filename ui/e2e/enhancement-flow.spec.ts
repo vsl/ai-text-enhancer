@@ -12,7 +12,7 @@ test.describe('Text Enhancement Flow', () => {
         name: 'Jev Test',
         configs: [
           { id: 1, model: 'open-router-free', aiRoleId: 'editor', options, enabled: true },
-          { id: 2, model: 'open-router-free', aiRoleId: 'email_assistant', options, enabled: true },
+          { id: 2, model: 'openai-gpt-5-nano', aiRoleId: 'email_assistant', options, enabled: true },
         ],
       }]));
       localStorage.setItem('aiTextEnhancerLastSelectedWorkflow', JSON.stringify('Jev Test'));
@@ -311,14 +311,11 @@ test.describe('Text Enhancement Flow', () => {
     // Wait for error to display
     await page.waitForTimeout(1000);
 
-    // Error message should be displayed in the result area (in the ResultTextarea)
-    const resultTextarea = page.locator('textarea[aria-label="Generated text"]').first();
-    await expect(resultTextarea).toBeVisible();
-    await expect(resultTextarea).toHaveValue(/token allowance|run out of tokens|upgrade/i);
-
     // Assistant card should have error border (red border)
     const firstCard = page.locator('[data-testid^="assistant-card-"]').first();
     await expect(firstCard).toHaveClass(/border-destructive/);
+    await expect(firstCard.getByRole('alert')).toContainText("this week's token allowance");
+    await expect(firstCard.getByRole('radio')).toHaveCount(0);
   });
 
   test('highlights exactly the successful result selected by Jev', async ({ page }) => {
@@ -346,6 +343,17 @@ test.describe('Text Enhancement Flow', () => {
     await expect(page.getByTestId('assistant-card-2')).toContainText('Second result');
     await expect(page.getByTestId('jev-score-2')).toHaveText('Jev score 84%');
     await expect(page.getByTestId('jev-score-1')).toHaveText('Jev score 16%');
+    const firstChoice = page.getByTestId('assistant-card-1').getByRole('radio');
+    const secondChoice = page.getByTestId('assistant-card-2').getByRole('radio');
+    await expect(firstChoice).not.toBeChecked();
+    await expect(secondChoice).not.toBeChecked();
+    await firstChoice.check();
+    await expect(firstChoice).toHaveAccessibleName(/Your pick from OpenRouter Free/);
+    await expect(page.getByTestId('input-text')).toHaveValue('Compare this');
+    await expect(page.getByTestId('jev-selection-2')).toBeVisible();
+    await secondChoice.check();
+    await expect(firstChoice).not.toBeChecked();
+    await expect(secondChoice).toHaveAccessibleName(/Your pick from GPT-5 Nano/);
     await expect(page.locator('[data-testid^=\"assistant-card-\"]').first()).toHaveAttribute('data-testid', 'assistant-card-2');
     const savedOrder = await page.evaluate(() => JSON.parse(localStorage.getItem('aiTextEnhancerWorkflows') || '[]')[0].configs.map((config: { id: number }) => config.id));
     expect(savedOrder).toEqual([1, 2]);
@@ -433,11 +441,14 @@ test.describe('Text Enhancement Flow', () => {
     await page.getByTestId('input-text').fill('First run');
     await page.getByTestId('enhance-button').click();
     await expect(page.getByTestId('jev-selection-1')).toBeVisible();
+    await page.getByTestId('assistant-card-2').getByRole('radio').check();
 
     await page.getByTestId('input-text').fill('Second run');
     await page.getByTestId('enhance-button').click();
     await expect(page.locator('[data-testid^="jev-selection-"]')).toHaveCount(0);
     await expect(page.locator('[data-testid^="jev-score-"]')).toHaveCount(0);
+    await expect(page.getByTestId('jev-selection-1')).toBeVisible();
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
   });
 
   test.skip('should edit result text inline', async ({ page }) => {

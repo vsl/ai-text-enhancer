@@ -33,6 +33,11 @@ export interface AiConfig {
   enabled: boolean;
 }
 
+export interface AssistantSettingsPatch {
+  aiRoleId?: AiRoleId;
+  options?: Partial<Options>;
+}
+
 /**
  * Result from an AI assistant
  */

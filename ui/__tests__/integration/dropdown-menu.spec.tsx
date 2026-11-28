@@ -61,7 +61,8 @@ describe('DropdownMenu Integration', () => {
 
     const menuButton = screen.getByTestId('kebab-menu-1');
     expect(menuButton).toBeInTheDocument();
-    expect(menuButton).toHaveAttribute('aria-label', 'More options');
+    expect(menuButton).toHaveAccessibleName('More options for OpenRouter Free, General Assistant');
+    expect(screen.getByRole('checkbox', { name: 'Include OpenRouter Free, General Assistant in generation' })).toBeChecked();
   });
 
   it('has proper ARIA attributes', () => {

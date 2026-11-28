@@ -6,7 +6,7 @@ import { LANGUAGE_LEVELS, LANGUAGES } from "@/lib/constants";
 
 interface ConfigSummaryTagsProps {
   options: Options;
-  onClick: () => void;
+  onClick?: () => void;
 }
 
 export function ConfigSummaryTags({ options, onClick }: ConfigSummaryTagsProps) {
@@ -28,6 +28,25 @@ export function ConfigSummaryTags({ options, onClick }: ConfigSummaryTagsProps) 
     if (language && language.name !== "No Translation") style.push("→ " + language.name);
   }
 
+  const tags = (
+    <span className="flex flex-wrap gap-1.5">
+      {actions.map((tag) => (
+        <span key={tag} className="rounded-md border border-border-strong bg-surface px-2 py-0.5 text-xs text-muted-foreground">{tag}</span>
+      ))}
+      {style.map((tag) => (
+        <span key={tag} className="rounded-md bg-violet-surface px-2 py-0.5 text-xs text-primary">{tag}</span>
+      ))}
+      {options.avoidCommonAiSymbols && (
+        <span className="inline-flex items-center gap-1 rounded-md border border-violet-border bg-violet-surface/50 px-2 py-0.5 text-xs text-primary">
+          <ShieldCheck className="size-3" aria-hidden="true" />
+          Avoid AI symbols
+        </span>
+      )}
+    </span>
+  );
+
+  if (!onClick) return tags;
+
   return (
     <button
       className="mt-4 w-full cursor-pointer rounded-md text-left focus-visible:outline-2 focus-visible:outline-primary"
@@ -37,22 +56,7 @@ export function ConfigSummaryTags({ options, onClick }: ConfigSummaryTagsProps) 
       aria-label="Edit assistant configuration"
       aria-description={options.avoidCommonAiSymbols ? "Avoid common AI symbols is enabled for this assistant." : undefined}
     >
-      <span className="flex flex-wrap gap-1.5">
-        {actions.map((tag) => (
-          <span key={tag} className="rounded-md border border-border-strong bg-surface px-2 py-0.5 text-xs text-muted-foreground">{tag}</span>
-        ))}
-      </span>
-      <span className="mt-1.5 flex flex-wrap gap-1.5">
-        {style.map((tag) => (
-          <span key={tag} className="rounded-md bg-violet-surface px-2 py-0.5 text-xs text-primary">{tag}</span>
-        ))}
-        {options.avoidCommonAiSymbols && (
-          <span className="inline-flex items-center gap-1 rounded-md border border-violet-border bg-violet-surface/50 px-2 py-0.5 text-xs text-primary">
-            <ShieldCheck className="size-3" aria-hidden="true" />
-            Avoid AI symbols
-          </span>
-        )}
-      </span>
+      {tags}
     </button>
   );
 }

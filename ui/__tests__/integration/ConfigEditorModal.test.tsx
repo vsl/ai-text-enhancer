@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConfigEditorModal } from '@/components/features/ConfigEditorModal';
 import { AiConfig } from '@/lib/types';
@@ -19,6 +19,7 @@ jest.mock('../../src/context/AuthContext', () => ({
 describe('ConfigEditorModal Integration Tests', () => {
   const mockOnClose = jest.fn();
   const mockOnSave = jest.fn();
+  const mockOnAdd = jest.fn(() => true);
 
   const sampleConfig: AiConfig = {
     id: 1,
@@ -83,19 +84,10 @@ describe('ConfigEditorModal Integration Tests', () => {
       expect(screen.getByRole('combobox', { name: /model/i })).not.toHaveFocus();
     });
 
-    it('should display correct title in add mode', () => {
-      render(
-        <ConfigEditorModal
-          isOpen={true}
-          onClose={mockOnClose}
-          onSave={mockOnSave}
-          configData={sampleConfig}
-          mode="add"
-        />
-      );
-
-      expect(screen.getByText('Add assistant')).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'New AI Assistant' })).toBeInTheDocument();
+    it('identifies the multi-model add form', () => {
+      render(<ConfigEditorModal mode="add" isOpen onClose={mockOnClose} onAdd={mockOnAdd} configData={sampleConfig} remainingSlots={3} />);
+      expect(screen.getByRole('dialog', { name: 'Add assistants' })).toBeVisible();
+      expect(screen.getByRole('group', { name: 'Models' })).toBeVisible();
     });
   });
 
@@ -174,7 +166,7 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
@@ -193,7 +185,7 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
@@ -228,7 +220,7 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
@@ -248,7 +240,7 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
@@ -286,7 +278,7 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={configWithLengthen}
-          mode="add"
+          mode="edit"
         />
       );
 
@@ -316,7 +308,7 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={configWithShorten}
-          mode="add"
+          mode="edit"
         />
       );
 
@@ -346,7 +338,7 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={configWithShorten}
-          mode="add"
+          mode="edit"
         />
       );
 
@@ -370,7 +362,7 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
@@ -389,7 +381,7 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
@@ -406,7 +398,7 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
@@ -421,7 +413,7 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
@@ -440,7 +432,7 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
@@ -459,7 +451,7 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
@@ -470,40 +462,124 @@ describe('ConfigEditorModal Integration Tests', () => {
     });
   });
 
-  describe('Save button state - Add mode', () => {
-    it('should enable Save button in add mode even without changes', () => {
-      render(
-        <ConfigEditorModal
-          isOpen={true}
-          onClose={mockOnClose}
-          onSave={mockOnSave}
-          configData={sampleConfig}
-          mode="add"
-        />
-      );
+  describe('Adding models together', () => {
+    function renderAdd(remainingSlots = 3) {
+      return render(<ConfigEditorModal mode="add" isOpen configData={sampleConfig}
+        remainingSlots={remainingSlots} onClose={mockOnClose} onAdd={mockOnAdd} />);
+    }
 
-      const saveButton = screen.getByRole('button', { name: /save changes/i });
-      expect(saveButton).not.toBeDisabled();
+    it('adds one assistant with the template settings in a single click', async () => {
+      renderAdd();
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Add assistant' }));
+      expect(mockOnAdd).toHaveBeenCalledWith([sampleConfig.model], {
+        aiRoleId: sampleConfig.aiRoleId, options: sampleConfig.options,
+      });
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
 
-    it('should keep Save button enabled after changes in add mode', async () => {
+    it('applies the same edited settings to all selected models in one save', async () => {
       const user = userEvent.setup();
-      
-      render(
-        <ConfigEditorModal
-          isOpen={true}
-          onClose={mockOnClose}
-          onSave={mockOnSave}
-          configData={sampleConfig}
-          mode="add"
-        />
-      );
+      renderAdd(2);
+      await user.click(screen.getByRole('checkbox', { name: 'GPT-5 Nano' }));
+      expect(screen.getByRole('checkbox', { name: 'GPT-6 Luna' })).toBeDisabled();
+      expect(screen.getByRole('checkbox', { name: 'OpenRouter Free' })).toBeEnabled();
+      await user.selectOptions(screen.getByLabelText('AI role'), 'email_assistant');
+      await user.selectOptions(screen.getByLabelText('Translate to'), 'pt');
+      await user.click(screen.getByRole('button', { name: 'Add 2 assistants' }));
+      expect(mockOnAdd).toHaveBeenCalledTimes(1);
+      expect(mockOnAdd).toHaveBeenCalledWith([sampleConfig.model, 'openai-gpt-5-nano'], {
+        aiRoleId: 'email_assistant', options: { ...sampleConfig.options, translateTo: 'pt' },
+      });
+    });
 
-      const modelSelect = screen.getByRole('combobox', { name: /model/i });
-      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
+    it('allows removing all selected models but requires one to add assistants', async () => {
+      const user = userEvent.setup();
+      renderAdd();
+      await user.click(screen.getByRole('checkbox', { name: 'OpenRouter Free' }));
+      expect(screen.getByRole('button', { name: 'Add assistant' })).toBeDisabled();
+      await user.click(screen.getByRole('checkbox', { name: 'GPT-5 Nano' }));
+      expect(screen.getByRole('button', { name: 'Add assistant' })).toBeEnabled();
+    });
 
-      const saveButton = screen.getByRole('button', { name: /save changes/i });
-      expect(saveButton).not.toBeDisabled();
+    it('lets the user switch directly between models when only one slot is available', async () => {
+      const user = userEvent.setup();
+      renderAdd(1);
+      await user.click(screen.getByRole('radio', { name: 'GPT-5 Nano' }));
+      await user.click(screen.getByRole('button', { name: 'Add assistant' }));
+      expect(mockOnAdd).toHaveBeenCalledWith(['openai-gpt-5-nano'], expect.anything());
+    });
+
+    it('keeps the draft open and reports a rejected add', async () => {
+      mockOnAdd.mockReturnValueOnce(false);
+      renderAdd();
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Add assistant' }));
+      expect(mockOnClose).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toHaveTextContent('could not be added');
+      expect(screen.getByRole('checkbox', { name: 'OpenRouter Free' })).toBeChecked();
+    });
+  });
+
+  describe('Editing all assistants', () => {
+    const configs: AiConfig[] = [sampleConfig, {
+      ...sampleConfig, id: 2, model: 'openai-gpt-5-nano', enabled: false, aiRoleId: 'email_assistant',
+      options: { ...sampleConfig.options, format: true, tone: 'Polite', lengthen: true, translateTo: 'pt' },
+    }];
+    const onApply = jest.fn();
+    const renderBulk = () => render(<ConfigEditorModal mode="bulk" isOpen configs={configs} onClose={mockOnClose} onApply={onApply} />);
+
+    it('shows shared and mixed values and saves only the fields the user changes', async () => {
+      const user = userEvent.setup();
+      renderBulk();
+      expect(screen.queryByLabelText('Model')).toBeNull();
+      expect(screen.getByLabelText('Tone')).toHaveDisplayValue('Mixed · keep individual settings');
+      expect(screen.getByLabelText('Formality')).toHaveDisplayValue('Neutral');
+      expect(screen.getByLabelText('Format')).toBePartiallyChecked();
+      const apply = screen.getByRole('button', { name: 'Apply to 2 assistants' });
+      expect(apply).toBeDisabled();
+      await user.selectOptions(screen.getByLabelText('Tone'), 'Confident');
+      await user.selectOptions(screen.getByLabelText('Translate to'), '');
+      await user.click(apply);
+      expect(onApply).toHaveBeenCalledWith({ options: { tone: 'Confident', translateTo: '' } });
+    });
+
+    it('supports enabling, disabling and restoring a mixed action before applying', async () => {
+      const user = userEvent.setup();
+      renderBulk();
+      const format = screen.getByLabelText('Format');
+      await user.click(format);
+      expect(format).toBeChecked();
+      await user.click(format);
+      expect(format).not.toBeChecked();
+      await user.click(screen.getByRole('button', { name: 'Restore individual settings for Format' }));
+      expect(format).toBePartiallyChecked();
+      expect(screen.getByRole('button', { name: 'Apply to 2 assistants' })).toBeDisabled();
+      await user.selectOptions(screen.getByLabelText('AI role'), 'editor');
+      await user.click(screen.getByRole('button', { name: 'Apply to 2 assistants' }));
+      expect(onApply).toHaveBeenCalledWith({ aiRoleId: 'editor' });
+    });
+
+    it('restores mixed lengths when a change is reverted and clears the opposite direction when applied', async () => {
+      const user = userEvent.setup();
+      renderBulk();
+      const shorten = screen.getByLabelText('Shorten');
+      const lengthen = screen.getByLabelText('Lengthen');
+      await user.click(shorten);
+      expect(lengthen).not.toBeChecked();
+      expect(lengthen).not.toBePartiallyChecked();
+      await user.click(shorten);
+      expect(lengthen).toBePartiallyChecked();
+      await user.click(shorten);
+      await user.click(screen.getByRole('button', { name: 'Apply to 2 assistants' }));
+      expect(onApply).toHaveBeenCalledWith({ options: { shorten: true, lengthen: false } });
+    });
+
+    it('discards a bulk change on cancel', async () => {
+      const user = userEvent.setup();
+      renderBulk();
+      await user.selectOptions(screen.getByLabelText('Tone'), 'Empathetic');
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(onApply).not.toHaveBeenCalled();
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -606,12 +682,12 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
       const modelSelect = screen.getByRole('combobox', { name: /model/i });
-      await user.selectOptions(modelSelect, 'open-router-free');
+      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
 
       const saveButton = screen.getByRole('button', { name: /save changes/i });
       await user.click(saveButton);
@@ -619,7 +695,7 @@ describe('ConfigEditorModal Integration Tests', () => {
       expect(mockOnSave).toHaveBeenCalledTimes(1);
       expect(mockOnSave).toHaveBeenCalledWith(
         expect.objectContaining({
-          model: 'open-router-free',
+          model: 'openai-gpt-5-nano',
         })
       );
     });
@@ -633,12 +709,12 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
       const modelSelect = screen.getByRole('combobox', { name: /model/i });
-      await user.selectOptions(modelSelect, 'open-router-free');
+      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
 
       const aiRoleSelect = screen.getByRole('combobox', { name: /ai role/i });
       await user.selectOptions(aiRoleSelect, 'email_assistant');
@@ -651,7 +727,7 @@ describe('ConfigEditorModal Integration Tests', () => {
 
       expect(mockOnSave).toHaveBeenCalledWith(
         expect.objectContaining({
-          model: 'open-router-free',
+          model: 'openai-gpt-5-nano',
           aiRoleId: 'email_assistant',
           options: expect.objectContaining({
             format: true,
@@ -669,12 +745,12 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
       const modelSelect = screen.getByRole('combobox', { name: /model/i });
-      await user.selectOptions(modelSelect, 'open-router-free');
+      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
 
       const saveButton = screen.getByRole('button', { name: /save changes/i });
       await user.click(saveButton);
@@ -718,12 +794,12 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
       const modelSelect = screen.getByRole('combobox', { name: /model/i });
-      await user.selectOptions(modelSelect, 'open-router-free');
+      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
 
       const cancelButton = screen.getByRole('button', { name: /cancel/i });
       await user.click(cancelButton);
@@ -744,7 +820,7 @@ describe('ConfigEditorModal Integration Tests', () => {
         />
       );
 
-      fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
+      await userEvent.setup().keyboard('{Escape}');
 
       await waitFor(() => {
         expect(mockOnClose).toHaveBeenCalledTimes(1);
@@ -854,13 +930,13 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
       const modelSelect = screen.getByRole('combobox', { name: /model/i });
-      await user.selectOptions(modelSelect, 'open-router-free');
-      await user.selectOptions(modelSelect, 'open-router-free');
+      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
+      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
 
       const improveCheckbox = screen.getByRole('checkbox', { name: /improve/i });
       await user.click(improveCheckbox);
@@ -871,7 +947,7 @@ describe('ConfigEditorModal Integration Tests', () => {
 
       expect(mockOnSave).toHaveBeenCalledWith(
         expect.objectContaining({
-          model: 'open-router-free',
+          model: 'openai-gpt-5-nano',
           options: expect.objectContaining({
             improve: true, // Back to original state
           }),
@@ -888,12 +964,12 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
       const modelSelect = screen.getByRole('combobox', { name: /model/i });
-      await user.selectOptions(modelSelect, 'open-router-free');
+      await user.selectOptions(modelSelect, 'openai-gpt-5-nano');
 
       // Re-render with same props
       rerender(
@@ -902,11 +978,11 @@ describe('ConfigEditorModal Integration Tests', () => {
           onClose={mockOnClose}
           onSave={mockOnSave}
           configData={sampleConfig}
-          mode="add"
+          mode="edit"
         />
       );
 
-      expect((modelSelect as HTMLSelectElement).value).toBe('open-router-free');
+      expect((modelSelect as HTMLSelectElement).value).toBe('openai-gpt-5-nano');
     });
   });
 });
