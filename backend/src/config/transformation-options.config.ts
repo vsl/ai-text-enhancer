@@ -35,20 +35,14 @@ export const LANGUAGE_LEVEL_VALUES = [
 ] as const;
 
 export const LANGUAGE_VALUES = [
-  'ar',
-  'zh',
   'en',
+  'zh',
   'fr',
   'de',
-  'hi',
-  'it',
-  'ja',
-  'ko',
   'pt',
   'ru',
   'es',
   'uk',
-  'vi',
 ] as const;
 
 export const TRANSFORMATION_OPTION_KEYS = [
@@ -80,18 +74,12 @@ export const TONE_INSTRUCTIONS: Record<Tone, string> = {
 };
 
 export const LANGUAGE_NAMES: Record<Language, string> = {
-  ar: 'Arabic',
-  zh: 'Chinese',
   en: 'English',
+  zh: 'Chinese',
   fr: 'French',
   de: 'German',
-  hi: 'Hindi',
-  it: 'Italian',
-  ja: 'Japanese',
-  ko: 'Korean',
-  pt: 'Portuguese',
+  pt: 'European Portuguese',
   ru: 'Russian',
   es: 'Spanish',
   uk: 'Ukrainian',
-  vi: 'Vietnamese',
 };

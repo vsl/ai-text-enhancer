@@ -22,6 +22,7 @@ import {
   BOOLEAN_TRANSFORMATION_KEYS,
   FORMALITY_VALUES,
   LANGUAGE_LEVEL_VALUES,
+  LANGUAGE_NAMES,
   LANGUAGE_VALUES,
   TONE_VALUES,
   TRANSFORMATION_OPTION_KEYS,
@@ -85,6 +86,23 @@ describe('UI/backend configuration parity', () => {
     expect(MODELS.find(model => model.id === 'open-router-free')?.contextWindow).toBe(200000);
     expect(MODELS.find(model => model.id === 'openai-gpt-6-luna')?.contextWindow).toBe(1050000);
     expect(MODELS.find(model => model.id === 'qwen-qwen3.8-flash')?.contextWindow).toBe(1000000);
+  });
+
+  it('offers only the supported translation targets with matching prompt names', () => {
+    expect(LANGUAGES).toEqual([
+      { code: '', name: 'No Translation' },
+      { code: 'en', name: 'English' },
+      { code: 'zh', name: 'Chinese' },
+      { code: 'fr', name: 'French' },
+      { code: 'de', name: 'German' },
+      { code: 'pt', name: 'European Portuguese' },
+      { code: 'ru', name: 'Russian' },
+      { code: 'es', name: 'Spanish' },
+      { code: 'uk', name: 'Ukrainian' },
+    ]);
+    expect(Object.entries(LANGUAGE_NAMES)).toEqual(
+      LANGUAGES.filter(language => language.code).map(({ code, name }) => [code, name]),
+    );
   });
 
   it('migrates retired model IDs the same way as the API and preserves assistant settings', () => {
