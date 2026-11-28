@@ -52,7 +52,7 @@ describe('PromptBuilder', () => {
 
     expect(prompt.systemPrompt).toContain(role.systemPrompt);
     expect(prompt.systemPrompt).toContain("Perform the role's primary task without additional transformations.");
-    expect(prompt.promptRevision).toBe(`prompt-v12/${role.id}@${role.systemPromptVersion}`);
+    expect(prompt.promptRevision).toBe(`prompt-v14/${role.id}@${role.systemPromptVersion}`);
     expect(prompt.promptFingerprint).toMatch(/^[a-f0-9]{64}$/);
   });
 
@@ -66,7 +66,8 @@ describe('PromptBuilder', () => {
     });
 
     expect(prompt.systemPrompt).toContain('complete, ready-to-send email');
-    expect(prompt.systemPrompt).toContain('Always include a specific "Subject:" line');
+    expect(prompt.systemPrompt).toContain('Always include a specific subject line');
+    expect(prompt.systemPrompt).toContain('Use the email\'s language for the subject label');
     expect(prompt.systemPrompt).toContain('the source greeting identifies the recipient');
     expect(prompt.systemPrompt).toContain('its signature identifies the sender');
     expect(prompt.systemPrompt).toContain('a placeholder only when the sender is unknown');
@@ -82,7 +83,7 @@ describe('PromptBuilder', () => {
     expect(prompt.systemPrompt).toContain(role.systemPrompt);
     expect(prompt.systemPrompt).toContain('HARD OUTPUT CONSTRAINT: never put the character — (em dash, Unicode U+2014)');
     expect(prompt.systemPrompt).toContain('Avoid common AI-writing symbols and patterns');
-    if (role.id === 'email_assistant') expect(prompt.systemPrompt).toContain('"Subject:" line');
+    if (role.id === 'email_assistant') expect(prompt.systemPrompt).toContain('Always include a specific subject line');
   });
 
   it('carries the reported source dash as data while instructing every role to rewrite it', async () => {
@@ -113,7 +114,7 @@ describe('PromptBuilder', () => {
         formality: 'Formal',
         tone: 'Polite',
         languageLevel: 'intermediate',
-        translateTo: 'pt',
+        translateTo: 'en',
       },
     };
 
@@ -121,12 +122,13 @@ describe('PromptBuilder', () => {
     expect(prompt).toContain('Improve clarity, coherence');
     expect(prompt).toContain('Correct grammar, spelling');
     expect(prompt).toContain('Improve readability with appropriate paragraphs');
-    expect(prompt).toContain('Develop the result with relevant explanation');
-    expect(prompt).toContain('Add a small number of relevant emojis');
+    expect(prompt).toContain('Expand the message itself.');
+    expect(prompt).toContain('about 50% more text than a straightforward rewrite in the output language');
+    expect(prompt).toContain('Include at least one relevant emoji');
     expect(prompt).toContain('polished, professional wording');
     expect(prompt).toContain('polite, courteous');
     expect(prompt).toContain('standard vocabulary and moderately varied sentences');
-    expect(prompt).toContain('Translate the result into natural, idiomatic Portuguese');
+    expect(prompt).toContain('Required output language: English');
   });
 
   it('rejects unknown and incompatible roles', async () => {

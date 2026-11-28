@@ -100,13 +100,13 @@ describe('JevResultSelector', () => {
     ['improve', { improve: true }, 'Improve clarity'],
     ['fixMistakes', { fixMistakes: true }, 'Correct grammar'],
     ['format', { format: true }, 'Improve readability'],
-    ['shorten', { shorten: true }, 'meaningfully shorter'],
-    ['lengthen', { lengthen: true }, 'Develop the result'],
+    ['shorten', { shorten: true }, 'visibly shorter'],
+    ['lengthen', { lengthen: true }, 'Expand the message itself'],
     ['formality', { formality: 'Formal' }, 'polished, professional'],
     ['tone', { tone: 'Polite' }, 'polite, courteous'],
     ['languageLevel', { languageLevel: 'simple' }, 'common words and short'],
-    ['translateTo', { translateTo: 'es' }, 'natural, idiomatic Spanish'],
-    ['addEmojis', { addEmojis: true }, 'relevant emojis'],
+    ['translateTo', { translateTo: 'es' }, 'Required output language: Spanish'],
+    ['addEmojis', { addEmojis: true }, 'at least one relevant emoji'],
     ['avoidCommonAiSymbols', { avoidCommonAiSymbols: true }, 'HARD OUTPUT CONSTRAINT'],
   ])('includes only enabled %s requirements', async (name, options, requirement) => {
     const judge = connector([7.2]);

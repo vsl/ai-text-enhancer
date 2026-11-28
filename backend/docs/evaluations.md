@@ -8,8 +8,8 @@ the product's intentional judging of one valid output.
 The supported roles are Editor (General Assistant in the UI) and Email Assistant.
 Saved configs with a retired role fall back to Editor while preserving options;
 Shorten remains an optional transformation. Historical reports are not rewritten.
-Role removal uses `prompt-v12`, `jev-v5` and the `text-quality-v3` evaluator; dataset
-and evaluator hashes change, so earlier acceptance approvals cannot be reused.
+The role-removal run used `prompt-v12`, `jev-v5` and the `text-quality-v3` evaluator.
+Revisions with different dataset or evaluator hashes require a new acceptance approval.
 
 ## Start here
 
@@ -94,6 +94,19 @@ for 140 cases (280 generations plus at most 280 Jev calls). Add `--publish` to
 export to your configured Langfuse instance. In GitHub Actions select
 `luna-vs-haiku`, set concurrency to 5 or 10, and clear the default case filter
 when running a complete suite.
+
+Use `--suite=development --tag=option-regression --repeat=3` for the seven option
+regressions, with 42 generations and up to 42 Jev calls. These cases cover the
+reported weekend messages, Translate on its own, localized email structure,
+Shorten, and Add emojis combined with Avoid AI symbols. Omit the tag and use
+`--repeat=1` to run the full development matrix, which includes both roles,
+all option values, and the configured translation targets.
+
+For paired checks of wording, use `--suite=development --tag=option-behavior`.
+This group exercises both roles, individual controls, every tone, register and
+language level, and the combined weekend settings. The only translation target
+in this group is English. Compare the outputs on the same input, including
+the controls with no options selected.
 
 ### GLM 5.3 Flash versus Qwen
 
