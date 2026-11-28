@@ -55,20 +55,14 @@ export const OPTIONS_CHECKBOXES = {
 
 export const LANGUAGES: Language[] = [
   { code: '', name: 'No Translation' },
-  { code: 'ar', name: 'Arabic' },
-  { code: 'zh', name: 'Chinese' },
   { code: 'en', name: 'English' },
+  { code: 'zh', name: 'Chinese' },
   { code: 'fr', name: 'French' },
   { code: 'de', name: 'German' },
-  { code: 'hi', name: 'Hindi' },
-  { code: 'it', name: 'Italian' },
-  { code: 'ja', name: 'Japanese' },
-  { code: 'ko', name: 'Korean' },
-  { code: 'pt', name: 'Portuguese' },
+  { code: 'pt', name: 'European Portuguese' },
   { code: 'ru', name: 'Russian' },
   { code: 'es', name: 'Spanish' },
   { code: 'uk', name: 'Ukrainian' },
-  { code: 'vi', name: 'Vietnamese' },
 ];
 
 export const TOOLTIP_TEXTS = {

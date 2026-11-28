@@ -17,7 +17,7 @@ export interface Options {
   formality: 'Casual' | 'Neutral' | 'Formal';
   tone: 'Confident' | 'Empathetic' | 'Cheerful' | 'Witty' | 'Direct' | 'Engaging' | 'Polite' | 'Sincere' | 'Disappointed' | 'Apologetic' | 'Pessimistic' | 'Worried';
   languageLevel: '' | 'simple' | 'intermediate' | 'advanced' | 'fluent' | 'native';
-  translateTo: '' | 'ar' | 'zh' | 'en' | 'fr' | 'de' | 'hi' | 'it' | 'ja' | 'ko' | 'pt' | 'ru' | 'es' | 'uk' | 'vi';
+  translateTo: '' | 'en' | 'zh' | 'fr' | 'de' | 'pt' | 'ru' | 'es' | 'uk';
 }
 
 export type AiRoleId = 'editor' | 'email_assistant';

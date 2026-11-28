@@ -85,6 +85,7 @@ describe('validateBatchRequest', () => {
     ['invalid formality', (request: ReturnType<typeof validRequest>) => { request.assistants[0].options.formality = 'Professional'; }],
     ['invalid tone', (request: ReturnType<typeof validRequest>) => { request.assistants[0].options.tone = 'Neutral'; }],
     ['invalid language level', (request: ReturnType<typeof validRequest>) => { request.assistants[0].options.languageLevel = 'expert'; }],
+    ['removed translation language', (request: ReturnType<typeof validRequest>) => { request.assistants[0].options.translateTo = 'ja'; }],
     ['invalid language', (request: ReturnType<typeof validRequest>) => { request.assistants[0].options.translateTo = 'xx'; }],
   ])('rejects %s', (_name, mutate) => {
     const request = validRequest();

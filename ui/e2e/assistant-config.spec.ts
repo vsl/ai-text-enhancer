@@ -43,7 +43,7 @@ test.describe('Assistant Configuration', () => {
     await dialog.getByRole('combobox', { name: 'Translate to', exact: true }).selectOption('pt');
     await dialog.getByRole('button', { name: 'Apply to 5 assistants' }).click();
     await page.reload();
-    await expect(cards.getByText('→ Portuguese')).toHaveCount(5);
+    await expect(cards.getByText('→ European Portuguese')).toHaveCount(5);
     await expect(emails.getByText('Cheerful')).toHaveCount(2);
   });
 
