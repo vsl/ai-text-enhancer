@@ -196,9 +196,8 @@ export const en = {
     fluent: 'Fluent', native: 'Native / Expert',
   },
   languages: {
-    '': 'No Translation', ar: 'Arabic', zh: 'Chinese', en: 'English', fr: 'French', de: 'German',
-    hi: 'Hindi', it: 'Italian', ja: 'Japanese', ko: 'Korean', pt: 'Portuguese', ru: 'Russian',
-    es: 'Spanish', uk: 'Ukrainian', vi: 'Vietnamese',
+    '': 'No Translation', en: 'English', zh: 'Chinese', fr: 'French', de: 'German',
+    pt: 'European Portuguese', ru: 'Russian', es: 'Spanish', uk: 'Ukrainian',
   },
   tooltips: {
     yourText: TOOLTIP_TEXTS.yourText,

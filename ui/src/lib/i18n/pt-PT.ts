@@ -194,9 +194,8 @@ export const ptPT = {
     fluent: 'Fluente', native: 'Nativo / Especialista',
   },
   languages: {
-    '': 'Sem tradução', ar: 'Árabe', zh: 'Chinês', en: 'Inglês', fr: 'Francês', de: 'Alemão',
-    hi: 'Hindi', it: 'Italiano', ja: 'Japonês', ko: 'Coreano', pt: 'Português', ru: 'Russo',
-    es: 'Espanhol', uk: 'Ucraniano', vi: 'Vietnamita',
+    '': 'Sem tradução', en: 'Inglês', zh: 'Chinês', fr: 'Francês', de: 'Alemão',
+    pt: 'Português europeu', ru: 'Russo', es: 'Espanhol', uk: 'Ucraniano',
   },
   tooltips: {
     yourText: 'Este é o texto principal que pretende que a IA melhore ou reescreva.',
