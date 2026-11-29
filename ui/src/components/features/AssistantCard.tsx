@@ -28,13 +28,11 @@ interface AssistantCardProps {
   copiedId: number | null;
   jevSelection?: SuccessfulSelection;
   featured?: boolean;
-  picked?: boolean;
-  onPick?: (result: Result) => void;
 }
 
 export function AssistantCard({
   config, result, onToggle, onEdit, onCopy, onRemove, canDuplicate = true, onAddModels,
-  onCopyResult, onImproveVersion, copiedId, jevSelection, featured = false, picked = false, onPick,
+  onCopyResult, onImproveVersion, copiedId, jevSelection, featured = false,
 }: AssistantCardProps) {
   const { messages: { assistant, roles, errors }, percent } = useLocale();
   const modelName = MODEL_NAMES[config.model] ?? config.model;
@@ -50,7 +48,7 @@ export function AssistantCard({
     <li
       data-testid={`assistant-card-${config.id}`}
       aria-labelledby={`assistant-title-${config.id}`}
-      className={`relative flex min-w-0 flex-col rounded-2xl border p-4 transition-colors sm:p-5 ${featured ? 'bg-violet-surface/60' : 'bg-card'} ${result?.error ? 'border-destructive/70' : selectedByJev ? 'border-violet-border' : 'border-border-strong'} ${picked ? 'ring-2 ring-emerald-400/70' : ''} ${!config.enabled ? 'opacity-60' : ''}`}
+      className={`relative flex min-w-0 flex-col rounded-2xl border p-4 transition-colors sm:p-5 ${featured ? 'bg-violet-surface/60' : 'bg-card'} ${result?.error ? 'border-destructive/70' : selectedByJev ? 'border-violet-border' : 'border-border-strong'} ${!config.enabled ? 'opacity-60' : ''}`}
     >
       <div className="flex min-w-0 items-start gap-3">
         <div className="pt-0.5">
@@ -115,19 +113,6 @@ export function AssistantCard({
             <>
               <ResultTextarea value={result.text} aria-label={assistant.generatedText} aria-describedby={`assistant-title-${config.id}`} />
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                {onPick && (
-                  <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-xs font-medium focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary ${picked ? 'border-emerald-400/50 bg-emerald-400/10 text-emerald-300' : 'border-border-strong bg-surface text-foreground hover:bg-surface-hover'}`}>
-                    <input
-                      type="radio"
-                      name="preferred-workflow-version"
-                      aria-label={formatMessage(picked ? assistant.pickedFrom : assistant.chooseFrom, { name: assistantName })}
-                      checked={picked}
-                      onChange={() => onPick(result)}
-                      className="size-3.5 accent-emerald-400"
-                    />
-                    {picked ? assistant.yourPick : assistant.chooseVersion}
-                  </label>
-                )}
                 <button
                   data-testid={`improve-version-${config.id}`}
                   onClick={() => onImproveVersion(result.text)}

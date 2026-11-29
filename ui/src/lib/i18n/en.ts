@@ -108,10 +108,6 @@ export const en = {
     thinking: 'Thinking...',
     thinkingLabel: 'Assistant is thinking',
     generatedText: 'Generated text',
-    yourPick: 'Your pick',
-    chooseVersion: 'Choose version',
-    pickedFrom: 'Your pick from {name}',
-    chooseFrom: 'Choose version from {name}',
     useAsInput: 'Use as input',
     nextInput: 'Use this text as the next input',
     copied: 'Copied!',
@@ -200,9 +196,8 @@ export const en = {
     fluent: 'Fluent', native: 'Native / Expert',
   },
   languages: {
-    '': 'No Translation', ar: 'Arabic', zh: 'Chinese', en: 'English', fr: 'French', de: 'German',
-    hi: 'Hindi', it: 'Italian', ja: 'Japanese', ko: 'Korean', pt: 'Portuguese', ru: 'Russian',
-    es: 'Spanish', uk: 'Ukrainian', vi: 'Vietnamese',
+    '': 'No Translation', en: 'English', zh: 'Chinese', fr: 'French', de: 'German',
+    pt: 'European Portuguese', ru: 'Russian', es: 'Spanish', uk: 'Ukrainian',
   },
   tooltips: {
     yourText: TOOLTIP_TEXTS.yourText,

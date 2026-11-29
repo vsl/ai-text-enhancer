@@ -9,7 +9,7 @@ import { ConfigEditorModal } from '@/components/features/ConfigEditorModal';
 import { CharacterCounter } from '@/components/features/CharacterCounter';
 import { AssistantCard } from '@/components/features/AssistantCard';
 import { Button } from '@/components/ui/button';
-import { AiConfig, type Result } from '@/lib/types';
+import { AiConfig } from '@/lib/types';
 import { orderConfigsForDisplay } from '@/lib/result-order';
 import { DEFAULT_OPTIONS, DEFAULT_WORKFLOW_NAMES, AVAILABLE_MODELS } from '@/lib/constants';
 import { useAuth } from '@/context/AuthContext';
@@ -81,7 +81,6 @@ function TextAIAssistantsContent() {
   const editAllButton = useRef<HTMLButtonElement>(null);
   const [isCreateWorkflowModalOpen, setIsCreateWorkflowModalOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
-  const [pickedResult, setPickedResult] = useState<Result | null>(null);
 
   // Modal handlers
   const rememberEditorOpener = (cardId?: number) => {
@@ -448,8 +447,6 @@ function TextAIAssistantsContent() {
                   onCopyResult={copyToClipboard}
                   onImproveVersion={handleImproveThisVersion}
                   copiedId={copiedId}
-                  picked={pickedResult !== null && pickedResult === results.get(config.id)}
-                  onPick={setPickedResult}
                   jevSelection={selection?.status === 'success' ? selection : undefined}
                   featured={featuredResultId === config.id.toString()}
                 />

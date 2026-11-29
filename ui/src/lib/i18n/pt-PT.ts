@@ -108,10 +108,6 @@ export const ptPT = {
     thinking: 'A processar…',
     thinkingLabel: 'O assistente está a processar o texto',
     generatedText: 'Texto gerado',
-    yourPick: 'A sua escolha',
-    chooseVersion: 'Escolher versão',
-    pickedFrom: 'A sua escolha: versão de {name}',
-    chooseFrom: 'Escolher a versão de {name}',
     useAsInput: 'Usar como texto de origem',
     nextInput: 'Usar este resultado no campo de texto de origem',
     copied: 'Copiado!',
@@ -198,9 +194,8 @@ export const ptPT = {
     fluent: 'Fluente', native: 'Nativo / Especialista',
   },
   languages: {
-    '': 'Sem tradução', ar: 'Árabe', zh: 'Chinês', en: 'Inglês', fr: 'Francês', de: 'Alemão',
-    hi: 'Hindi', it: 'Italiano', ja: 'Japonês', ko: 'Coreano', pt: 'Português', ru: 'Russo',
-    es: 'Espanhol', uk: 'Ucraniano', vi: 'Vietnamita',
+    '': 'Sem tradução', en: 'Inglês', zh: 'Chinês', fr: 'Francês', de: 'Alemão',
+    pt: 'Português europeu', ru: 'Russo', es: 'Espanhol', uk: 'Ucraniano',
   },
   tooltips: {
     yourText: 'Este é o texto principal que pretende que a IA melhore ou reescreva.',

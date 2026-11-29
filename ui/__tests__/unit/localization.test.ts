@@ -42,7 +42,7 @@ describe('interface translation dictionaries', () => {
     expect(Object.keys(dictionaries.en.formality)).toEqual([...FORMALITY]);
     expect(Object.keys(dictionaries.en.tones)).toEqual([...TONES]);
     expect(Object.keys(dictionaries.en.levels)).toEqual(LANGUAGE_LEVELS.map(level => level.value));
-    expect(Object.keys(dictionaries.en.languages).sort()).toEqual(LANGUAGES.map(language => language.code).sort());
+    expect(dictionaries.en.languages).toEqual(Object.fromEntries(LANGUAGES.map(({ code, name }) => [code, name])));
   });
 
   it('accepts only the supported locale codes and keeps arbitrary custom workflow names', () => {
